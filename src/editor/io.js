@@ -4,6 +4,7 @@
 
 
 import { atlasFilter, parseAtlas, regionPlacement, textureFilterOf, writeAtlas } from '../core/atlas.js';
+import { pagePremultiplied } from '../core/pma.js';
 import { readSkeletonBinary, writeSkeletonBinary } from '../core/binary.js';
 import { isSkeletonJson, readSkeletonJson, writeSkeletonJson } from '../core/interop.js';
 
@@ -215,9 +216,8 @@ export function usedImages(doc) {
 }
 
 /** Converts premultiplied-alpha pixels to straight alpha in place. */
-function unpremultiply(canvas) {
+function unpremultiply(canvas, img = pixelsOf(canvas)) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     const a = d[i + 3];
@@ -228,6 +228,11 @@ function unpremultiply(canvas) {
     }
   }
   ctx.putImageData(img, 0, 0);
+}
+
+/** A canvas's pixels (ImageData, straight alpha). */
+function pixelsOf(canvas) {
+  return canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height);
 }
 
 /** Cuts a region out of an atlas page into an upright canvas of the region's original size. */
@@ -254,11 +259,14 @@ async function tryReadText(fs, path) {
 
 /**
  * Finds the texture atlas for a skeleton: one with the same name, otherwise the `.atlas` file in
- * the same folder whose regions cover the most of the skeleton's images. Returns its text or null.
+ * the same folder whose regions cover the most of the skeleton's images. Returns { text, name } or
+ * null; the file name hints at premultiplied alpha when the atlas does not say.
  */
 async function findAtlas(path, fs, doc) {
-  const same = (await tryReadText(fs, withExtension(path, 'atlas'))) ?? (await tryReadText(fs, `${withExtension(path, 'atlas')}.txt`));
-  if (same !== null) return same;
+  for (const name of [withExtension(path, 'atlas'), `${withExtension(path, 'atlas')}.txt`]) {
+    const text = await tryReadText(fs, name);
+    if (text !== null) return { text, name: name.split(/[\\/]/).pop() };
+  }
   const dir = dirname(path);
   const names = ((await fs.list?.(dir)) ?? []).filter((n) => /.atlas(.txt)?$/i.test(n)).sort();
   const wanted = new Set(usedImages(doc));
@@ -271,11 +279,11 @@ async function findAtlas(path, fs, doc) {
     for (const page of parseAtlas(text).pages) for (const r of page.regions) if (wanted.has(r.name)) score++;
     // Prefer straight-alpha atlases over premultiplied ones when both cover the same images.
     if (score > bestScore || (score === bestScore && best?.pma && !/pma/i.test(name))) {
-      best = { text, pma: /pma/i.test(name) };
+      best = { text, name, pma: /pma/i.test(name) };
       bestScore = score;
     }
   }
-  return best ? best.text : null;
+  return best;
 }
 
 /** Opens skeleton JSON: reads the JSON, then images from a sibling atlas or the images folder. */
@@ -315,9 +323,9 @@ async function openSkeletonJson(path, fs, obj, images) {
   const { skeleton: doc, warnings } = readSkeletonJson(obj, stem(path));
   const dir = dirname(path);
   const loaded = new Map();
-  const atlasText = await findAtlas(path, fs, doc);
-  if (atlasText !== null) {
-    const { pages } = parseAtlas(atlasText);
+  const atlas = await findAtlas(path, fs, doc);
+  if (atlas !== null) {
+    const { pages } = parseAtlas(atlas.text);
     // A pixel-art (Nearest) atlas stays sharp in the editor and is exported as Nearest again.
     doc.textureFilter = textureFilterOf(pages);
     for (const page of pages) {
@@ -328,7 +336,8 @@ async function openSkeletonJson(path, fs, obj, images) {
         warnings.push(`atlas page ${page.name}: ${e}`);
         continue;
       }
-      if (page.pma) unpremultiply(sheet);
+      const pixels = page.pmaKnown ? null : pixelsOf(sheet);
+      if (pagePremultiplied(page, pixels?.data, atlas.name)) unpremultiply(sheet, pixels ?? undefined);
       for (const r of page.regions) loaded.set(r.index >= 0 ? `${r.name}${r.index}` : r.name, extractRegion(sheet, r));
     }
   }

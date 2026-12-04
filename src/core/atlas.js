@@ -13,7 +13,11 @@
  *   rotate: number, offsetX: number, offsetY: number, originalWidth: number, originalHeight: number,
  *   split: number[]|null, pad: number[]|null, extra: Record<string, string> }} AtlasRegion
  * @typedef {{ name: string, width: number, height: number, format: string, filter: string[],
- *   repeat: string, pma: boolean, scale: number|null, regions: AtlasRegion[], extra: Record<string, string> }} AtlasPage
+ *   repeat: string, pma: boolean, pmaKnown: boolean, scale: number|null, regions: AtlasRegion[],
+ *   extra: Record<string, string> }} AtlasPage
+ *
+ * `pmaKnown` is false for a legacy page without a `pma` line: such pages may be premultiplied or
+ * not (see core/pma.js). Current-format pages write `pma: true` when they are, so they always know.
  */
 
 const ints = (v) => v.split(',').map((s) => Number(s.trim()));
@@ -24,6 +28,7 @@ export function parseAtlas(text) {
   const pages = [];
   let page = null;
   let region = null;
+  const legacy = new Set();
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) {
@@ -34,7 +39,7 @@ export function parseAtlas(text) {
     const colon = line.indexOf(':');
     if (colon < 0) {
       if (!page) {
-        page = { name: line, width: 0, height: 0, format: 'RGBA8888', filter: ['Nearest', 'Nearest'], repeat: 'none', pma: false, scale: null, regions: [], extra: {} };
+        page = { name: line, width: 0, height: 0, format: 'RGBA8888', filter: ['Nearest', 'Nearest'], repeat: 'none', pma: false, pmaKnown: false, scale: null, regions: [], extra: {} };
         pages.push(page);
       } else {
         region = { name: line, index: -1, x: 0, y: 0, width: 0, height: 0, rotate: 0, offsetX: 0, offsetY: 0, originalWidth: -1, originalHeight: -1, split: null, pad: null, extra: {} };
@@ -45,10 +50,13 @@ export function parseAtlas(text) {
     if (!page) continue;
     const key = line.slice(0, colon).trim();
     const value = line.slice(colon + 1).trim();
-    if (region) readRegionField(region, key, value);
-    else readPageField(page, key, value);
+    if (region) {
+      if (key === 'xy') legacy.add(page);
+      readRegionField(region, key, value);
+    } else readPageField(page, key, value);
   }
   for (const p of pages) {
+    if (!legacy.has(p)) p.pmaKnown = true;
     for (const r of p.regions) {
       if (r.originalWidth < 0) r.originalWidth = r.width;
       if (r.originalHeight < 0) r.originalHeight = r.height;
@@ -73,6 +81,7 @@ function readPageField(page, key, value) {
       break;
     case 'pma':
       page.pma = value === 'true';
+      page.pmaKnown = true;
       break;
     case 'scale':
       page.scale = Number(value);
