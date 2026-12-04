@@ -233,6 +233,7 @@ See [Animating](animating.md) and [Graph editor](graph-editor.md).
 | Time display | Frames and seconds | Timecode `MM:SS:FF` and frames (hours appear past one hour) |
 | Output settings, output frame, *Render animation* | Hidden | Shown |
 | Audio tracks, lip-sync, face controls | Hidden | Shown |
+| *View ▸ Metrics* (drawing cost) | Shown | Hidden |
 
 The workspace is saved in the `.rigby` file. Switching is always safe: film settings, poses and face
 controls never reach skeleton exports.
@@ -289,6 +290,27 @@ any colour that is missing or does not read falls back to Rigby Dark's (Rigby Li
 *View ▸ Log* (or **Log** at the right of the status bar) lists status messages, script output,
 warnings and errors with expandable tracebacks. Filter by level or text, and **Copy** entries for a
 bug report. The status bar button turns red and counts errors you have not seen yet.
+
+## Metrics
+
+*View ▸ Metrics* (Game workspace) opens a small window with what the frame on screen costs a game,
+as a runtime updates and draws it. It follows edits, the time and playback.
+
+| Row | What it counts |
+| --- | --- |
+| Bones, Constraints | World transforms and constraints computed every frame. |
+| Slots | The most attachments that can show at once. |
+| Total, Visible | Attachments in every skin, and those shown in this frame. |
+| Vertices, Triangles | Geometry sent to the GPU, after clipping. |
+| Vertex transforms | Vertices moved by bones: a weighted vertex counts once for each bone with weight on it. |
+| Area (pixels) | Pixels filled at full size, transparent ones and overlaps included (fill rate). |
+| Clipping masks, Clipped triangles | Shown when the frame uses clipping, which is costly. |
+| Draw calls | A new one at each change of texture or blend mode along the draw order. *With one atlas page* is the count once every image is packed on one page, as an exported atlas usually is. |
+| Timelines | In Animate mode: the keyed channels the animation applies every frame. |
+
+With a slot selected, the attachment rows read *the slot / everything*. The same measures, for
+any frame or every frame of an animation, are available to assistants as the `measure_rig` MCP tool
+(see [MCP](mcp.md)).
 
 ## Moving panels
 

@@ -786,7 +786,7 @@ Draws several moments of an animation side by side in one PNG picture, framed al
 
 ### `measure_rig`
 
-What drawing the rig costs a game, as Spine's Metrics view shows it: attachments shown, vertices and triangles sent to the GPU, draw calls (a new batch each time the texture or blend mode changes along the draw order), clipping (polygons, slots clipped, triangles before and after) and skinning (weighted vertices and bone influences). For the setup pose, an animation at a time, or every frame of an animation (then the peak of each measure, when it happens and the mean). Draw calls count atlas pages for a skeleton export with an atlas, otherwise one texture per image; drawCallsOneTexture is the count with every image on one atlas page. Read only. *Read only.*
+What the rig costs a game, as Spine's Metrics view shows it: bones and constraints to compute, attachments (in all skins and shown), vertices transformed by bones and sent to the GPU, triangles, area (pixels filled at full size, overdraw included), draw calls (a new batch each time the texture or blend mode changes along the draw order), clipping (polygons, slots clipped, triangles before and after), skinning (weighted vertices and bone influences) and the timelines an animation applies. For the setup pose, an animation at a time, or every frame of an animation (then the peak of each measure, when it happens and the mean). Draw calls count atlas pages for a skeleton export with an atlas, otherwise one texture per image; drawCallsOneTexture is the count with every image on one atlas page. Read only. *Read only.*
 
 | Parameter | Type | Description |
 | --- | --- | --- |

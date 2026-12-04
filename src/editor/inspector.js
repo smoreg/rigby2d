@@ -10,7 +10,6 @@ import { constraintUi } from './constraintui.js';
 import { actorUi, depthUi } from './sceneui.js';
 import { bindMesh, generateFromImage, meshLocks, regionToMesh, setMeshLocks, unbindMesh } from './meshtool.js';
 import { MESH_DEFAULTS } from '../core/meshgen.js';
-import { measurePose } from '../core/metrics.js';
 import { eventUi, skinUi } from './skineventui.js';
 import { dragValue, h, select, textField } from './widgets.js';
 import { button, iconButton, section, toggleButton } from './ui.js';
@@ -455,7 +454,6 @@ function projectUi(app) {
       h('div', { class: 'small' }, t('{bones} bones · {slots} slots · {skins} skins', { bones: app.doc.bones.length, slots: app.doc.slots.length, skins: app.doc.skins.length + 1 })),
       h('div', { class: 'small' }, t('{ik} IK constraints · {events} events · {animations} animations', { ik: app.doc.ik.length, events: app.doc.events.length, animations: app.doc.animations.length })),
     ]),
-    has(app, 'metrics') ? costSection(app) : null,
     section(
       t('Images ({count})', { count: app.doc.images.length }),
       app.doc.images.length
@@ -464,28 +462,6 @@ function projectUi(app) {
       { id: 'project-images', open: app.doc.images.length <= 12 },
     ),
   ];
-}
-
-/**
- * What the frame on screen costs a game to draw (Spine's Metrics view): vertices and triangles,
- * draw calls (with each image its own texture, and packed on one atlas page), skinning and clipping.
- */
-function costSection(app) {
-  const m = measurePose(app.doc, app.pose(), (name) => (app.images.map?.has(name) ? name : null));
-  const lines = [
-    t('{vertices} vertices · {triangles} triangles', { vertices: m.vertices, triangles: m.triangles }),
-    t('{calls} draw calls, {packed} with the images on one atlas page', { calls: m.drawCalls, packed: m.drawCallsOneTexture }),
-    t('{influences} bone influences in {meshes} weighted meshes', { influences: m.weighted.influences, meshes: m.weighted.meshes }),
-  ];
-  if (m.clipping.polygons) lines.push(t('{polygons} clipping masks · {slots} slots clipped', { polygons: m.clipping.polygons, slots: m.clipping.slots }));
-  return section(
-    t('Drawing cost'),
-    [
-      ...lines.map((l) => h('div', { class: 'small' }, l)),
-      h('div', { class: 'small weak' }, t('This frame. A draw call starts at each change of texture or blend mode in the draw order.')),
-    ],
-    { id: 'project-cost', open: false },
-  );
 }
 
 /** How images are sampled when scaled: smooth, or sharp for pixel art. Also written to exported atlases. */
