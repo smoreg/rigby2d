@@ -96,8 +96,8 @@ export function slotTools(ws, base, EDIT) {
           x: { type: 'number' },
           y: { type: 'number' },
           rotation: { type: 'number', description: 'Degrees, counterclockwise.' },
-          scale_x: { type: 'number' },
-          scale_y: { type: 'number' },
+          scaleX: { type: 'number' },
+          scaleY: { type: 'number' },
           show: { type: 'boolean', description: 'Show it in the setup pose. Default true.' },
         },
         required: ['path', 'image', 'slot'],
@@ -132,7 +132,7 @@ export function slotTools(ws, base, EDIT) {
         }
         const s = doc.slots[slot];
         if (s.attachments.some((a) => a.name === name)) throw new ToolError(`Slot '${args.slot}' already has an attachment '${name}'.`);
-        const offset = { x: args.x ?? 0, y: args.y ?? 0, rotation: args.rotation ?? 0, scale_x: args.scale_x ?? 1, scale_y: args.scale_y ?? 1, shear_x: 0, shear_y: 0 };
+        const offset = { x: args.x ?? 0, y: args.y ?? 0, rotation: args.rotation ?? 0, scale_x: args.scaleX ?? 1, scale_y: args.scaleY ?? 1, shear_x: 0, shear_y: 0 };
         s.attachments.push(makeAttachment(name, name, offset, png.width, png.height));
         if (args.show ?? true) s.attachment = name;
         doc.images.push({ name, path: null, width: png.width, height: png.height });

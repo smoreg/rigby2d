@@ -230,8 +230,8 @@ Put a PNG picture on a slot as a new region attachment, like the editor's Add im
 | `x` | number |  |
 | `y` | number |  |
 | `rotation` | number | Degrees, counterclockwise. |
-| `scale_x` | number |  |
-| `scale_y` | number |  |
+| `scaleX` | number |  |
+| `scaleY` | number |  |
 | `show` | boolean | Show it in the setup pose. Default true. |
 
 ### `set_draw_order`
