@@ -120,6 +120,18 @@ export function trackKeys(anim, track) {
   return anim.boneTimeline(track.bone)?.[track.channel];
 }
 
+/**
+ * The key list of a track to write into (paste, clear), creating a bone or slot timeline the
+ * animation does not have yet. A deform track also names its slot, so it is matched before slot
+ * tracks: otherwise its keys would land in the slot's image-swap track (issue #58).
+ */
+export function writableTrackKeys(anim, track) {
+  if (track.deform !== undefined) return anim.deform[track.deform]?.keys ?? null;
+  if (track.bone !== undefined && track.channel) return anim.boneTimelineMut(track.bone)[track.channel];
+  if (track.slot !== undefined) return anim.slotTimelineMut(track.slot)[track.channel ?? 'attachment'];
+  return trackKeys(anim, track) ?? null;
+}
+
 /** Whether a track's keys blend into each other. Images, draw order, events, sequences and bone
  *  inherit switch at each key instead, so they never tween. */
 export function tweens(track) {

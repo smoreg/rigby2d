@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { Animation } from '../src/core/animation.js';
 import { clearSpan, cloneKey, findTrack, makeClipboard, pasteClipboard, planPaste, previewKeys, reverseClipboard, trackRef } from '../src/editor/keyclip.js';
+import { writableTrackKeys } from '../src/editor/keyorder.js';
 
 const FPS = 30;
 const snap = (t) => Math.round(t * FPS) / FPS;
@@ -215,4 +217,36 @@ test('reverseClipboard runs the keys back to front with mirrored eases', () => {
   const keys = [];
   pasteClipboard(rev, f(30), { mode: 'all', snap }, (track) => (track.bone === 0 ? keys : null));
   assert.deepEqual(keys.map((k) => [Math.round(k.time * FPS), k.value]), [[30, 90], [34, 30], [36, 0]]);
+});
+
+test('deform keys paste into the deform track, never into the slot image track (#58)', () => {
+  const doc = { bones: [{ name: 'root' }], slots: [{ name: 'body' }, { name: 'cape' }], ik: [] };
+  const anim = new Animation('wave', f(30));
+  // The cape slot swaps images and has its mesh deformed: two tracks that both name slot 1.
+  anim.slotTimelineMut(1).attachment.push({ time: 0, value: 'cape' });
+  anim.deform.push({ skin: null, slot: 1, attachment: 'cape', keys: [{ time: f(2), offset: 0, vertices: [1, 2, 3, 4], curve: 'linear' }] });
+  const deformRow = { deform: 0, slot: 1 };
+  const clip = makeClipboard([{ track: trackRef(doc, anim, deformRow), keys: writableTrackKeys(anim, deformRow) }]);
+  const pasted = pasteClipboard(clip, f(10), { mode: 'all', snap, replace: true }, (ref) => {
+    const tr = findTrack(doc, anim, ref, true);
+    return tr ? writableTrackKeys(anim, tr) : null;
+  });
+  assert.equal(pasted.length, 1);
+  assert.deepEqual(anim.deform[0].keys.map((k) => [Math.round(k.time * FPS), k.vertices]), [[2, [1, 2, 3, 4]], [10, [1, 2, 3, 4]]]);
+  // The image track is untouched: a stray key without an image name would hide the cape.
+  assert.deepEqual(anim.slotTimeline(1).attachment, [{ time: 0, value: 'cape' }]);
+  // Clearing a deform row (overwrite) clears deform keys, not the image swaps either.
+  clearSpan(writableTrackKeys(anim, deformRow), 0, f(30));
+  assert.equal(anim.deform[0].keys.length, 0);
+  assert.equal(anim.slotTimeline(1).attachment.length, 1);
+});
+
+test('writable track keys create bone and slot timelines on demand', () => {
+  const anim = new Animation('walk', 1);
+  const rotate = writableTrackKeys(anim, { bone: 2, channel: 'rotate' });
+  rotate.push({ time: 0, value: 5 });
+  assert.equal(anim.boneTimeline(2).rotate.length, 1);
+  assert.equal(writableTrackKeys(anim, { slot: 0, channel: 'rgba' }), anim.slotTimeline(0).rgba);
+  assert.equal(writableTrackKeys(anim, { deform: 3, slot: 0 }), null);
+  assert.equal(writableTrackKeys(anim, { events: true }), anim.events);
 });
