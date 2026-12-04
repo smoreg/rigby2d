@@ -50,7 +50,7 @@ it doesn't use, so a round trip doesn't strip your files.
 | IK, transform, path, physics and slider constraints | Evaluated, with their keys |
 | Events, with audio | The same, and audio plays in the Film workspace |
 | Animations: every timeline, Bézier curves, draw order, deform | The same, in the dopesheet and graph editor |
-| Bounding boxes and points | The same: drawn and edited with *Edit shape*, exported for your game |
+| Bounding boxes and points | The same: drawn and edited in Setup mode (*Edit shape* for bounding boxes), exported for your game |
 
 ## Where things are
 
