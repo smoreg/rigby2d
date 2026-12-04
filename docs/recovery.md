@@ -45,6 +45,14 @@ If the editor crashes, is killed or the computer goes down, the next start offer
 Several editors can run at the same time (several browser tabs, for example); only work from an
 editor that is really gone is offered.
 
+## Changed on disk
+
+The desktop editor loads the open project again when its file changes outside the editor (an
+assistant editing it through the [MCP server](mcp.md), a script, a sync tool), keeping the
+animation, mode, frame and selection. If you have unsaved changes, it asks before throwing them
+away; answer No to keep working on yours (Save then overwrites the file). Its own saves never
+count as a change.
+
 ## Closing with unsaved changes
 
 Closing the desktop app (or *File ▸ Quit*) with unsaved changes asks **Save**, **Don't save** or

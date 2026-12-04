@@ -939,6 +939,13 @@ async function openDesktopPaths(paths) {
   await app.openFrom(file.path, file.fs);
 }
 
+// Desktop: load the project again when its file changes on disk (an assistant edited it through the
+// MCP server or the CLI): when the window gets the focus, and every two seconds.
+if (isDesktop) {
+  window.addEventListener('focus', () => app.checkExternalChange());
+  setInterval(() => app.checkExternalChange(), 2000);
+}
+
 // Desktop: drop a project on the window to open it (as File ▸ Open).
 document.body.dataset.dropHint = isDesktop ? t('Drop to open') : t('Drop to open: a project with its images and atlas');
 onFileDrop({ hover: (on) => document.body.classList.toggle('drop-open', on), drop: openDesktopPaths });

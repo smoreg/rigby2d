@@ -33,6 +33,17 @@ const decoder = new TextDecoder();
 
 // ---- desktop ----------------------------------------------------------------------------------
 
+/**
+ * Desktop: a stamp of a file that changes when the file does (modification time and size), or null
+ * when it is missing. Null in the browser, which cannot look at a file again (filewatch.js).
+ */
+export const fileStamp = isDesktop
+  ? async (path) => {
+      const info = await tfs.stat(path).catch(() => null);
+      return info ? `${info.mtime ? new Date(info.mtime).getTime() : 0}:${info.size}` : null;
+    }
+  : null;
+
 const desktopFs = {
   readFile: (p) => tfs.readFile(p),
   readText: (p) => tfs.readTextFile(p),

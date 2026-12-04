@@ -23,6 +23,7 @@ import { actorEntries, actors, imageKey, loadActors, poseActors } from './actors
 import { applyParallax, setupCameraPosition } from '../core/scene.js';
 import { createPrefs } from './prefs.js';
 import { isBackup } from './recovery.js';
+import { FileWatch, restoreView, viewOf } from './filewatch.js';
 import { joinStatus, language, renderStatus, statusMessage, t, tn } from './i18n.js';
 
 /** Default onion-skin tint colors (future = cool, past = warm), shared with the UI. */
@@ -132,6 +133,9 @@ export class App {
     this.path = null;
     /** Where Ctrl+S writes without asking: { path, fs }, or null. */
     this.saveTarget = null;
+    /** The file the open project was read from or last saved to, { path, fs }: watched for changes made outside the editor. */
+    this.watchTarget = null;
+    this.fileWatch = platform.fileStamp ? new FileWatch(platform.fileStamp) : null;
     this.images = new Images();
     /** Mirror windows only: fetch an image's pixels from the authority on demand (images are not in
      *  the shared state snapshot). Null in the editor window, where every image is already loaded. */
@@ -393,6 +397,8 @@ export class App {
 
   /** Replaces the document (new/open/sample) and resets editor state. */
   loadDocument(doc, path) {
+    this.watchTarget = null;
+    this.fileWatch?.watch(null);
     this.meshEdit = null;
     this.shapeEdit = null;
     this.anim = doc.animations.length ? 0 : null;
@@ -827,6 +833,10 @@ export class App {
       // A backup (walk.rigby1) opens as a copy: Save asks where to keep it instead of overwriting it.
       const backup = isBackup(path);
       this.saveTarget = !imported && !backup && fs.reusable ? { path, fs } : null;
+      if (fs.reusable && this.fileWatch) {
+        this.watchTarget = { path, fs };
+        await this.fileWatch.watch(path);
+      }
       const what = statusMessage(imported ? tn('Imported') : backup ? tn('Opened the backup') : tn('Opened'));
       if (platform.isDesktop && fs.reusable) rememberProject({ kind: 'file', path });
       track(imported ? 'editor-import-skeleton' : 'editor-open');
@@ -898,6 +908,38 @@ export class App {
     // The new files win over same-named earlier ones; the project stays the one chosen.
     const replaced = new Set(added.map((f) => f.name));
     await this.openFiles([...files.filter((f) => !replaced.has(f.name)), ...added], chosen.name);
+  }
+
+  /**
+   * Desktop: loads the open project again when its file changed on disk since it was opened or
+   * saved, keeping the animation, mode, time and selection. With unsaved changes it asks first;
+   * declined, it does not ask again about that version of the file.
+   */
+  async checkExternalChange() {
+    const target = this.watchTarget;
+    if (!target || !this.fileWatch || this.checkingFile) return false;
+    this.checkingFile = true;
+    try {
+      const stamp = await this.fileWatch.changed();
+      if (!stamp || this.watchTarget !== target) return false;
+      this.syncJson();
+      if (this.dirty() && !(await platform.confirmDialog(t('{file} changed on disk. Load it again and lose your unsaved changes?', { file: `${splitPath(target.path).stem}${splitPath(target.path).ext}` }), t('File changed')))) {
+        this.fileWatch.decline(stamp);
+        return false;
+      }
+      const view = viewOf(this);
+      const keepSave = this.saveTarget;
+      const r = await this.openFrom(target.path, target.fs);
+      if (!r.ok) return false;
+      if (keepSave && keepSave.path === target.path) this.saveTarget = keepSave;
+      restoreView(this, view);
+      this.frameRequest = true;
+      this.changed();
+      this.setStatus(statusMessage('Loaded again: {file} changed on disk', { file: target.path }));
+      return true;
+    } finally {
+      this.checkingFile = false;
+    }
   }
 
   async confirmDiscard() {
@@ -996,8 +1038,17 @@ export class App {
       if (!target) return;
     }
     try {
-      const { warnings } = await this.writeWorkfile(target.path, target.fs, { backups: this.prefs.get('files.backups') });
-      await target.fs.finish();
+      const write = async () => {
+        const out = await this.writeWorkfile(target.path, target.fs, { backups: this.prefs.get('files.backups') });
+        await target.fs.finish();
+        return out;
+      };
+      // The editor's own write is not a change from outside.
+      const { warnings } = this.fileWatch ? await this.fileWatch.during(write) : await write();
+      if (target.fs.reusable && this.fileWatch) {
+        this.watchTarget = target;
+        await this.fileWatch.watch(target.path);
+      }
       this.path = target.path;
       this.saveTarget = target.fs.reusable ? target : null;
       this.syncJson();
