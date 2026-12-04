@@ -212,6 +212,30 @@ print('done')"
 - Scripts run in a sandbox: CPython 3.14 on Pyodide, standard library only, no file or network
   access. The first call starts Python, which takes about 2 seconds.
 
+### Live link: the editor that is open
+
+Started with `--live` (optionally a port; default 47821), the server also offers four tools that
+work on the project open in a Rigby2D editor on the same computer, while you watch:
+
+| Tool | What it does |
+| --- | --- |
+| `live_status` | Whether an editor is connected and what it shows: file, unsaved changes, mode, animation, time, selection. Not connected: the port and a one-time code to enter in the editor. |
+| `live_run_python` | Runs Python with the `rigby` API in the editor, as its console does: one undo step (Ctrl+Z takes it back), and nothing changes if the code raises (the traceback comes back). |
+| `live_render` | A picture of the project as the editor has it now, unsaved changes included: the pose shown, or the setup pose, or an animation at a time. Overlays as `render_frame`. |
+| `live_save` | Saves the work file, as Ctrl+S. |
+
+To connect: ask the assistant for the live link code (it calls `live_status`), then in the editor
+choose *Help ▸ Connect an AI assistant*, open *Live link*, enter the port and the code, and click
+*Connect*. The code works once; a new one is needed after the server restarts. For Claude Code:
+
+```bash
+claude mcp add rigby2d -- node /path/to/rigby2d/src/mcp/server.js /path/to/your/projects --live
+```
+
+The link listens on 127.0.0.1 only and answers only the editor (the desktop app, the local
+development server and rigby2d.com); other programs need the code. The editor connects to the
+server, never the other way round, and the link ends when either closes.
+
 ### Not available through MCP
 
 Rendering PNG sequences, WebM and MP4 uses the editor's GPU drawing and video encoders: use

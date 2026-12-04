@@ -36,6 +36,7 @@ import { uiIcon } from './ui.js';
 import * as log from './log.js';
 import { toggleLogWindow, windowOpen as logOpen } from './logwindow.js';
 import { Scripts } from './scripting/scriptui.js';
+import { LiveLink } from './livelink.js';
 import { createTutorials } from './tutorials/index.js';
 import { openAiConnect } from './aiconnect.js';
 import { installPanelSync } from './panelsync.js';
@@ -79,6 +80,8 @@ const translateStatic = () => {
 };
 translateStatic();
 const scripts = new Scripts(app);
+// Live link: an assistant's MCP server (started with --live) works on the project open here.
+const live = new LiveLink(app, { host: scripts.host });
 const recovery = installRecovery(app);
 const addons = new AddonManager(app, scripts);
 scripts.afterStop = () => addons.loadEnabled();
@@ -362,7 +365,7 @@ function menus() {
       { label: t('Find a command…'), shortcut: sc('app.commands'), action: () => openCommands() },
       { label: t('Keyboard shortcuts…'), action: () => openShortcuts(app) },
       { label: t('Documentation'), shortcut: '↗', action: () => openExternal(LINKS.docs) },
-      { label: t('Connect an AI assistant…'), action: () => openAiConnect() },
+      { label: t('Connect an AI assistant…'), action: () => openAiConnect(live) },
       'separator',
       submenuItem(t('Community'), [
         { label: t('Discord'), shortcut: '↗', title: t('Show your work, get help, and hear about every release first.'), action: () => openExternal(COMMUNITY_URL) },

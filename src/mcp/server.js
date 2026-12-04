@@ -13,6 +13,7 @@ import { createEditTools } from './edits.js';
 import { createFilmTools } from './film.js';
 import { createRiggingTools } from './rigging.js';
 import { createRenderTools } from './render.js';
+import { DEFAULT_PORT, LiveBridge, createLiveTools } from './live.js';
 import { createScriptTools } from './scripting.js';
 import { createSceneTools } from './scene.js';
 import { Workspace, createTools } from './tools.js';
@@ -22,11 +23,13 @@ const log = (text) => process.stderr.write(`rigby2d-mcp: ${text}\n`);
 
 const HELP = `Rigby2D MCP server ${version}
 
-Usage: rigby2d-mcp [--root <dir> | <dir>]...
+Usage: rigby2d-mcp [--root <dir> | <dir>]... [--live [port]]
 
 Serves the Model Context Protocol over stdin/stdout for AI assistants.
   --root <dir>   Folder the tools may access (repeatable; default: current folder).
   <dir>          The same, without --root.
+  --live [port]  Also offer the live link to an open Rigby2D editor (live_status, live_run_python,
+                 live_render, live_save), listening on 127.0.0.1:port (default ${DEFAULT_PORT}).
   --help         Show this help.
   --version      Show the version.
 
@@ -36,9 +39,16 @@ Write: convert_project, add_bone, set_bone_setup, add_animation, set_bone_key,
 
 function parseArgs(argv) {
   const roots = [];
+  let live = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') return { help: true };
+    if (arg === '--live' || arg.startsWith('--live=')) {
+      const value = arg.startsWith('--live=') ? arg.slice('--live='.length) : /^\d+$/.test(argv[i + 1] ?? '') ? argv[++i] : String(DEFAULT_PORT);
+      live = Number(value);
+      if (!Number.isInteger(live) || live < 0 || live > 65535) throw new Error(`--live needs a port number, not '${value}'`);
+      continue;
+    }
     if (arg === '--version' || arg === '-v') return { version: true };
     if (arg === '--root') {
       if (!argv[i + 1]) throw new Error('--root needs a folder');
@@ -48,7 +58,7 @@ function parseArgs(argv) {
     else if (!arg.startsWith('-')) roots.push(arg);
     else throw new Error(`unknown argument '${arg}' (see --help)`);
   }
-  return { roots };
+  return { roots, live };
 }
 
 async function main() {
@@ -69,6 +79,19 @@ async function main() {
     log(e.message);
     process.exit(2);
   }
+  let liveTools = [];
+  let bridge = null;
+  if (args.live !== null) {
+    bridge = new LiveBridge({ port: args.live, log });
+    try {
+      const port = await bridge.start();
+      log(`live link on 127.0.0.1:${port}`);
+    } catch (e) {
+      log(`the live link cannot listen on port ${args.live}: ${e.message}`);
+      process.exit(2);
+    }
+    liveTools = createLiveTools(bridge);
+  }
   const server = createServer({
     name: 'rigby2d',
     title: 'Rigby2D',
@@ -83,13 +106,16 @@ async function main() {
       'face controls (add_face_control, set_face_control), and audio tracks with lip-sync (add_audio_track, lip_sync); inspect_project lists them. ' +
       'run_script runs a Python script with the rigby scripting API for anything the other tools do not cover (dry_run: true for queries). ' +
       'Scenes: add_actor puts characters (other .rigby files) on a stage, add_clip places their animations on the scene shots, set_actor and set_layer_depth stage them. autorig rigs layered artwork (a PSD or an unrigged .rigby) in one step; detect_parts previews it. retarget_animation copies animations between characters (map_bones previews the bone matching). ' +
-      'Rendering video is done in the editor (File > Render animation). ' +
+      'Rendering video is done in the editor (File > Render animation). render_frame and render_sheet return pictures to look at. ' +
+      (liveTools.length ? 'live_status, live_run_python, live_render and live_save work on the project open in a connected Rigby2D editor, while the person watches. ' : '') +
       `Files must be inside the workspace: ${workspace.roots.join(', ')}.`,
-    tools: [...createTools(workspace), ...createEditTools(workspace), ...createFilmTools(workspace), ...createRiggingTools(workspace), ...createRenderTools(workspace), ...createSceneTools(workspace), ...createScriptTools(workspace), ...authoringReadTools(workspace)],
+    tools: [...createTools(workspace), ...createEditTools(workspace), ...createFilmTools(workspace), ...createRiggingTools(workspace), ...createRenderTools(workspace), ...createSceneTools(workspace), ...createScriptTools(workspace), ...authoringReadTools(workspace), ...liveTools],
     log,
   });
   log(`ready (workspace: ${workspace.roots.join(', ')})`);
   await serveStdio(server, process.stdin, process.stdout, log);
+  // The client went away: stop listening, so the process ends.
+  await bridge?.stop();
 }
 
 main();
