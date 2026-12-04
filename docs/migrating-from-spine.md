@@ -30,6 +30,11 @@ as JSON 3.8 or newer.
    same folder (or from the `images` folder next to it, for unpacked exports).
 3. *File ▸ Save* keeps it as a `.rigby` work file: the whole project with its images in one file.
 
+Atlases in the older format (pages with `xy` / `size` / `orig` regions) don't say whether their pages
+are premultiplied. Rigby2D tells from the pixels (in a premultiplied page no colour is brighter than
+its alpha) and, when the pixels can't tell, from `pma` in the atlas file name, so premultiplied pages
+open without dark edges.
+
 Opening and exporting again is **lossless**: anything Rigby2D reads is written back, including data
 it doesn't use, so a round trip doesn't strip your files.
 

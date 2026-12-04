@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { parseAtlas } from '../core/atlas.js';
+import { pagePremultiplied } from '../core/pma.js';
 import { isSkeletonBinary, readSkeletonBinary, writeSkeletonBinary } from '../core/binary.js';
 import { listConstraints } from '../core/constraintdata.js';
 import { isSkeletonJson, readSkeletonJson, writeSkeletonJson } from '../core/interop.js';
@@ -536,9 +537,13 @@ async function rasterLookup(p) {
   }
   const dir = path.dirname(p.file);
   if (p.imageSource?.startsWith('atlas ')) {
-    const atlas = parseAtlas(await fs.readFile(path.join(dir, p.imageSource.slice(6)), 'utf8'));
+    const atlasName = p.imageSource.slice(6);
+    const atlas = parseAtlas(await fs.readFile(path.join(dir, atlasName), 'utf8'));
     const pages = new Map();
-    for (const page of atlas.pages) pages.set(page.name, decode(await fs.readFile(path.join(dir, page.name)), page.pma));
+    for (const page of atlas.pages) {
+      const image = decodePng(await fs.readFile(path.join(dir, page.name)));
+      pages.set(page.name, { ...image, pma: pagePremultiplied(page, image.data, path.basename(atlasName)) });
+    }
     return atlasLookup(atlas, (page) => pages.get(page.name));
   }
   if (p.imageSource?.startsWith('folder ')) {
