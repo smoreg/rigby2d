@@ -332,7 +332,7 @@ next time that panel pops out.
 | *Find a command…* | [Command search](#command-search): run any menu item or action by name. |
 | *Tutorials…*, *Keyboard shortcuts…* | Interactive lessons, and every shortcut with a search. |
 | *Documentation* | These pages. |
-| *Connect an AI assistant…* | Sets up the [MCP server](mcp.md) for an AI assistant. |
+| *Connect an AI assistant…* | Sets up the [MCP server](mcp.md) for an AI assistant; *Live link* connects this editor to an assistant whose server runs with `--live`, so it works on the open project while you watch. |
 | *Community ▸* | *Discord* (the community), the *Devlog* (release news) and this version's *Release notes*. |
 | *Report a problem ▸* | *Report an issue* on GitHub, or *Report a crash…*: a report of recent errors to copy or post. |
 | *Support Rigby2D…* | The monthly goal, the Founding Supporters, everyone who funds Rigby2D and the code contributors, with a link to sponsor. |

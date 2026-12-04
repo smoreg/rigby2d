@@ -4,7 +4,7 @@
 
 import { isDesktop } from './platform.js';
 import { h } from './widgets.js';
-import { button, dialog, hint, uiIcon } from './ui.js';
+import { button, dialog, fieldRow, fields, hint, uiIcon } from './ui.js';
 import { t } from './i18n.js';
 
 export const EXTENSION_URL = 'https://github.com/jaisurya-dev-art/rigby2d/releases/latest/download/Rigby2D-AI.mcpb';
@@ -29,7 +29,50 @@ function copyButton(label, text, kind = 'secondary') {
   return b;
 }
 
-export function openAiConnect() {
+const LIVE_PORT = 47821;
+
+/**
+ * The live link section: port and one-time code from the assistant (its server runs with --live),
+ * Connect / Disconnect, and the link's state. `live` is the editor's LiveLink.
+ */
+function liveSection(live) {
+  const port = h('input', { type: 'number', min: 1, max: 65535, value: String(live.port ?? LIVE_PORT), class: 'ai-port' });
+  const code = h('input', { type: 'text', inputmode: 'numeric', maxlength: 12, placeholder: '000000', class: 'ai-live-code' });
+  const state = h('div', { class: 'small' });
+  const action = h('div', { class: 'ai-row' });
+  const draw = () => {
+    const on = live.state === 'on';
+    state.textContent =
+      live.state === 'on'
+        ? t('Connected: the assistant can change and save this project. Ctrl+Z takes back each change.')
+        : live.state === 'connecting'
+          ? t('Connecting…')
+          : live.message || t('Not connected');
+    state.classList.toggle('weak', !on);
+    action.replaceChildren(
+      on || live.state === 'connecting'
+        ? button(t('Disconnect'), { onclick: () => live.disconnect() })
+        : button(t('Connect'), { kind: 'primary', onclick: () => live.connect(Number(port.value), code.value) }),
+    );
+  };
+  const before = live.onChange;
+  live.onChange = (l) => {
+    before?.(l);
+    if (state.isConnected) draw();
+  };
+  draw();
+  return h(
+    'details',
+    { class: 'ai-code', open: live.state !== 'off' || undefined },
+    h('summary', null, t('Live link')),
+    h('p', { class: 'small' }, t('Let an assistant work on the project open here: start its Rigby2D server with --live and enter the code it gives you.')),
+    fields(...fieldRow(t('Port'), port), ...fieldRow(t('Code'), code)),
+    action,
+    state,
+  );
+}
+
+export function openAiConnect(live = null) {
   const { body, close } = dialog({
     title: t('Connect an AI assistant'),
     subtitle: t('Claude can explain a rig, add bones and animations, AutoRig a PSD or set up lip-sync. You ask in plain words.'),
@@ -63,6 +106,7 @@ export function openAiConnect() {
       h('pre', null, CLAUDE_CODE),
       copyButton(t('Copy the command'), CLAUDE_CODE),
     ),
+    ...(live ? [liveSection(live)] : []),
     hint(t('Trouble installing? The guide covers each step.'), { docs: 'mcp' }),
   );
 }
