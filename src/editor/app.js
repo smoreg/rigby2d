@@ -928,12 +928,15 @@ export class App {
         return false;
       }
       const view = viewOf(this);
+      const camera = { ...this.view };
       const keepSave = this.saveTarget;
       const r = await this.openFrom(target.path, target.fs);
       if (!r.ok) return false;
       if (keepSave && keepSave.path === target.path) this.saveTarget = keepSave;
       restoreView(this, view);
-      this.frameRequest = true;
+      // The same framing as before: opening fits the skeleton in view, loading again does not.
+      Object.assign(this.view, camera);
+      this.frameRequest = false;
       this.changed();
       this.setStatus(statusMessage('Loaded again: {file} changed on disk', { file: target.path }));
       return true;
