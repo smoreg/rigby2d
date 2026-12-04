@@ -133,6 +133,12 @@ only replaced with `overwrite: true`. To undo, keep a copy or use `output`: the 
 history. After editing, `sample_pose` and `validate_project` check the result; the Rigby2D editor
 opens the edited `.rigby` file as usual.
 
+The desktop editor notices when the open file changes on disk, so you can watch an assistant work:
+it loads the file again (keeping the animation, mode, frame and selection) when the window gets the
+focus and every two seconds. With unsaved changes in the editor it asks first; keep yours and it
+does not ask again about that version of the file. The browser editor cannot look at a file again:
+open it anew there.
+
 ### Film, poses and audio (`.rigby` work files)
 
 These features live only in `.rigby` work files; skeleton exports have no place for them. To use
