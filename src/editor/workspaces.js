@@ -16,7 +16,7 @@ export const WORKSPACES = {
     label: tn('Game'),
     description: tn('Rig and animate for game engines and apps; export skeleton JSON or .skel with a texture atlas.'),
     fps: 30,
-    features: new Set(['poses']),
+    features: new Set(['poses', 'metrics']),
   },
   film: {
     id: 'film',
