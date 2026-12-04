@@ -9,7 +9,7 @@ root folders. Editing tools save the file in its own format, or a copy when `out
 
 <!-- generated:mcp-tools -->
 
-The server has **63 tools**. Parameters marked **required** must be given; the others are optional.
+The server has **66 tools**. Parameters marked **required** must be given; the others are optional.
 
 ### `inspect_project`
 
@@ -214,6 +214,57 @@ Fire an event at a time in an animation (games receive it during playback). Crea
 | `float` | number |  |
 | `string` | string |  |
 
+### `add_image`
+
+Put a PNG picture on a slot as a new region attachment, like the editor's Add image. The slot is created on `bone` (default root) when it does not exist, in front of the others. The image is centred on the bone, moved by x, y (in the bone's space: x along the bone), turned by rotation and scaled. A .rigby work file stores the picture inside it; a skeleton export gets it in its images folder. Shown in the setup pose unless show is false (then key it with set_attachment_key).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `output` | string | Save to this file instead of changing the input (same format as the input, inside the workspace). |
+| `overwrite` | boolean | Replace `output` if it already exists (default false). |
+| `image` **required** | string | PNG file to add (inside the workspace). |
+| `slot` **required** | string | Slot to put it on; created when missing. |
+| `bone` | string | Bone for a new slot. Default: root. An existing slot keeps its bone. |
+| `name` | string | Attachment and image name. Default: the file name without .png. |
+| `x` | number |  |
+| `y` | number |  |
+| `rotation` | number | Degrees, counterclockwise. |
+| `scale_x` | number |  |
+| `scale_y` | number |  |
+| `show` | boolean | Show it in the setup pose. Default true. |
+
+### `set_draw_order`
+
+Change the setup draw order: give order (every slot, back to front), or move one slot in_front_of or behind another. Keys, skins and constraints follow their slots.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `output` | string | Save to this file instead of changing the input (same format as the input, inside the workspace). |
+| `overwrite` | boolean | Replace `output` if it already exists (default false). |
+| `order` | list of string | Every slot name once, back to front (the first is drawn behind the others). |
+| `slot` | string | Slot to move (instead of order). |
+| `in_front_of` | string | Draw `slot` right in front of this slot. |
+| `behind` | string | Draw `slot` right behind this slot. |
+
+### `set_draw_order_key`
+
+Key a draw order change in an animation from a time on (held until the next draw order key): give order (every slot, back to front), or move one slot in_front_of or behind another (relative to the order at that time), or reset: true for the setup order. Replaces a draw order key at the same time.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `output` | string | Save to this file instead of changing the input (same format as the input, inside the workspace). |
+| `overwrite` | boolean | Replace `output` if it already exists (default false). |
+| `animation` **required** | string | Animation name. |
+| `time` **required** | number | Seconds. |
+| `order` | list of string | Every slot name once, back to front (the first is drawn behind the others). |
+| `slot` | string | Slot to move (instead of order). |
+| `in_front_of` | string | Draw `slot` right in front of this slot. |
+| `behind` | string | Draw `slot` right behind this slot. |
+| `reset` | boolean | Back to the setup draw order. |
+
 ### `add_constraint`
 
 Add a constraint, applied after the existing ones. ik: 'bones' is the chain (1 or 2 bones), 'target' the target bone. transform: 'bones' follow 'target' (the source bone); by default every property is mapped and offsets keep the current pose (nothing jumps). path: 'bones' along the path attachment in slot 'target'. physics: one constraint per bone in 'bones' (names get a number), with rotate 1 unless 'settings' say otherwise. slider: 'settings.animation' is the animation it plays; optional 'target' is the bone that drives it. Saves the project.
@@ -400,12 +451,12 @@ Simulate physics constraints over an animation and write the result as ordinary 
 
 ### `batch_edit`
 
-Apply many edits in one call, loading and saving the project once, atomically: all of them are saved, or none. Each operation is { op, ...arguments } where op is one of add_bone, set_bone_setup, add_animation, set_bone_key, delete_bone_key, set_attachment_key, set_event_key, add_constraint, set_constraint, delete_constraint, set_constraint_key, set_ik_target_key, add_skin, delete_skin, duplicate_attachment, make_mesh, auto_weight, set_weights, smooth_weights, bake_physics and the arguments are that tool's (without path, output and overwrite). Operations run in order, so later ones can use what earlier ones created (add_animation, then its keys). Much faster than one call per key for building animations. Curves can be presets or a custom bezier [cx1, cy1, cx2, cy2].
+Apply many edits in one call, loading and saving the project once, atomically: all of them are saved, or none. Each operation is { op, ...arguments } where op is one of add_bone, set_bone_setup, add_animation, set_bone_key, delete_bone_key, set_attachment_key, set_event_key, add_image, set_draw_order, set_draw_order_key, add_constraint, set_constraint, delete_constraint, set_constraint_key, set_ik_target_key, add_skin, delete_skin, duplicate_attachment, make_mesh, auto_weight, set_weights, smooth_weights, bake_physics and the arguments are that tool's (without path, output and overwrite). Operations run in order, so later ones can use what earlier ones created (add_animation, then its keys). Much faster than one call per key for building animations. Curves can be presets or a custom bezier [cx1, cy1, cx2, cy2].
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
-| `operations` **required** | list of object | The edits, in order: { op, ...that tool's arguments } with op one of add_bone, set_bone_setup, add_animation, set_bone_key, delete_bone_key, set_attachment_key, set_event_key, add_constraint, set_constraint, delete_constraint, set_constraint_key, set_ik_target_key, add_skin, delete_skin, duplicate_attachment, make_mesh, auto_weight, set_weights, smooth_weights, bake_physics. |
+| `operations` **required** | list of object | The edits, in order: { op, ...that tool's arguments } with op one of add_bone, set_bone_setup, add_animation, set_bone_key, delete_bone_key, set_attachment_key, set_event_key, add_image, set_draw_order, set_draw_order_key, add_constraint, set_constraint, delete_constraint, set_constraint_key, set_ik_target_key, add_skin, delete_skin, duplicate_attachment, make_mesh, auto_weight, set_weights, smooth_weights, bake_physics. |
 | `output` | string | Save to this file instead of changing the input (same format as the input, inside the workspace). |
 | `overwrite` | boolean | Replace `output` if it already exists (default false). |
 

@@ -18,6 +18,7 @@ import { ToolError } from './protocol.js';
 import { PATH, loadProject } from './tools.js';
 import { constraintTools } from './constrainttools.js';
 import { authoringTools } from './authoring.js';
+import { slotTools } from './slottools.js';
 
 const CURVES = { linear: LINEAR, stepped: STEPPED, easeIn: EASE_IN, easeOut: EASE_OUT, easeInOut: EASE_IN_OUT };
 const CHANNELS = ['rotate', 'translate', 'scale', 'shear'];
@@ -73,6 +74,13 @@ export async function save(ws, p, { output, overwrite = false }) {
     bytes = serialize(p);
   } catch (e) {
     throw new ToolError(`Cannot save the edit in this format: ${e.message}`);
+  }
+  // Pictures add_image put in a skeleton export's images folder: new files only.
+  for (const { file, bytes: png } of p.addedImages?.values() ?? []) {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, png, { flag: 'wx' }).catch((e) => {
+      throw new ToolError(e.code === 'EEXIST' ? `${file} already exists: pass another image name.` : `Cannot write ${file}: ${e.message}`);
+    });
   }
   // Write next to the target, then rename: a failure never leaves a half-written project.
   const temp = `${target}.${process.pid}.tmp`;
@@ -384,6 +392,7 @@ export function createEditTools(ws) {
         return { animation: anim.name, event: args.event, time, createdDefinition: created };
       },
     },
+    ...slotTools(ws, base, EDIT),
     ...constraintTools(base, EDIT),
     ...authoringTools(base, EDIT),
   ];

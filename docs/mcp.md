@@ -96,6 +96,9 @@ all of its parameters, generated from the server itself.
 | `delete_constraint` | Deletes a constraint with its animation keys and skin memberships. |
 | `set_constraint_key` | Keys a constraint's values at a time: IK mix, softness and bend; transform and path mixes; path position and spacing; physics inertia, strength, damping, mass, wind, gravity and mix; slider time and mix. |
 | `set_ik_target_key` | Keys an IK constraint's target so it reaches a world point at a time. |
+| `add_image` | Puts a PNG on a slot as a region (a new slot on a bone when needed), placed in the bone's space, shown or hidden in the setup pose. A `.rigby` stores the picture inside; a skeleton export gets it in its images folder (exports that use a texture atlas are refused). |
+| `set_draw_order` | Changes the setup draw order: the whole `order` back to front, or one `slot` `in_front_of` or `behind` another. Keys and skins follow their slots. |
+| `set_draw_order_key` | Keys a draw order change in an animation from a time on: a whole `order`, a move relative to the order at that time, or `reset` to the setup order. |
 | `add_skin` / `delete_skin` | Adds a skin (empty, or a copy of another) or deletes one. |
 | `duplicate_attachment` | Copies an attachment, with its mesh and weights, under a new name or into another skin. |
 | `make_mesh` | Turns a region into a mesh: traced from the image's outline (work files), or a grid. |
@@ -234,7 +237,7 @@ content after the text, so the assistant sees it; it is not part of the structur
 - Every path is resolved inside the `--root` folders. Symbolic links are followed before the
   check, so links cannot lead outside them. Relative paths resolve against the first root.
 - Only `convert_project`, `export_sprite_sheet`, the editing tools, `run_script` and the render tools given `output` write: the project file they are
-  given, the `output` file, or new files in `output_folder`. `add_audio_track` and `run_script` (`script_file`) read files inside
+  given, the `output` file, new files in `output_folder`, or (`add_image` on a skeleton export) a new picture in its images folder. `add_audio_track` and `run_script` (`script_file`) read files inside
   the roots. The tools never delete files and make no network requests. Scripts run sandboxed,
   without access to files or the network.
 - Tool annotations tell clients which tools are read-only (`readOnlyHint`) and which change files
