@@ -9,7 +9,7 @@ root folders. Editing tools save the file in its own format, or a copy when `out
 
 <!-- generated:mcp-tools -->
 
-The server has **66 tools**. Parameters marked **required** must be given; the others are optional.
+The server has **67 tools**. Parameters marked **required** must be given; the others are optional.
 
 ### `inspect_project`
 
@@ -834,6 +834,19 @@ Draws several moments of an animation side by side in one PNG picture, framed al
 | `columns` | integer | Cells per row. Default: about square. |
 | `cell` | integer | Longest side of a cell in pixels. Default 256. |
 | `captions` | boolean | Frame and time in each cell. Default true. |
+
+### `measure_rig`
+
+What drawing the rig costs a game, as Spine's Metrics view shows it: attachments shown, vertices and triangles sent to the GPU, draw calls (a new batch each time the texture or blend mode changes along the draw order), clipping (polygons, slots clipped, triangles before and after) and skinning (weighted vertices and bone influences). For the setup pose, an animation at a time, or every frame of an animation (then the peak of each measure, when it happens and the mean). Draw calls count atlas pages for a skeleton export with an atlas, otherwise one texture per image; drawCallsOneTexture is the count with every image on one atlas page. Read only. *Read only.*
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `animation` | string | Animation to measure. Leave out for the setup pose. |
+| `time` | number | Seconds into the animation. Leave out (with animation) to measure every frame. |
+| `frame` | integer | Frame number instead of time. |
+| `skin` | string | Skin to show ('default' or a skin name). Default: the default skin. |
+| `fps` | integer | Frames per second for frame numbers and for measuring every frame. Default: the project frame rate. |
 
 ### `add_actor`
 
