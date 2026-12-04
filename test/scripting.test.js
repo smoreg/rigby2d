@@ -12,6 +12,7 @@ import { Animation } from '../src/core/animation.js';
 import { Skeleton, makeBone } from '../src/core/model.js';
 import { transform } from '../src/core/math.js';
 import { Pose } from '../src/core/pose.js';
+import { poseAt } from '../src/core/keying.js';
 import * as log from '../src/editor/log.js';
 import { ScriptHost, pythonError, toolId } from '../src/editor/scripting/host.js';
 import { cleanValue, pickerNames, startValues } from '../src/editor/scripting/toolargs.js';
@@ -255,6 +256,50 @@ except rigby.RigbyError as e:
   const d = app.doc.animations[0].deform[0];
   assert.equal(d.attachment, 'cape');
   assert.deepEqual(d.keys[0].value.vertices, [0, 0, 0, 0, 5, 0, 5, 0]);
+});
+
+test('scripts key deforms of weighted meshes in world units, as the bones are posed', async () => {
+  const app = richApp();
+  const doc = app.doc;
+  // A strip weighted half to 'arm' (1) and half to 'hand' (2), with the arm turned in 'wave'.
+  const pose = new Pose(doc);
+  pose.updateWorld(doc);
+  const world = [[0, 0], [60, 0], [60, 10], [0, 10]];
+  const weights = world.map((p) => [1, 2].map((bone) => {
+    const [x, y] = pose.world[bone].inverse().apply(p);
+    return { bone, x, y, weight: 0.5 };
+  }));
+  doc.slots.push({ name: 'strip', bone: 1, attachments: [{ name: 'strip', type: 'mesh', image: 'strip', uvs: [0, 0, 1, 0, 1, 1, 0, 1], triangles: [0, 1, 2, 0, 2, 3], hull: 4, weights, width: 60, height: 10, color: [1, 1, 1, 1] }], attachment: 'strip', color: [1, 1, 1, 1], dark: null, blend: 'normal' });
+  doc.animations[0].boneTimelineMut(1).rotate.push({ time: 0, value: 40, curve: 'linear' });
+  await runApi(
+    app,
+    `
+import rigby
+m = rigby.slot("strip").mesh()
+assert m.weighted
+m.key([(0, 0), (0, 0), (5, -3), (0, 7)], time=0.25, animation="wave")
+k = m.keys(animation="wave")[0]
+assert all(abs(a - b) < 1e-9 for p, q in zip(k["offsets"], [(0, 0), (0, 0), (5, -3), (0, 7)]) for a, b in zip(p, q)), k
+try:
+    m.key([(0, 0)] * 4, animation="wave", space="local")
+    raise AssertionError("expected an error")
+except rigby.RigbyError as e:
+    assert "world units" in str(e), e
+`,
+  );
+  // At that time, each vertex sits where the bones put it, moved by its offset. (A script edits a
+  // copy of the document, so read app.doc again.)
+  const { doc: after } = app;
+  const anim = after.animations[0];
+  const slot = after.slots.length - 1;
+  const att = after.slots[slot].attachments[0];
+  const withDeform = poseAt(after, anim, 0.25).worldVertices(after, slot, att);
+  const tl = anim.deform.pop();
+  const without = poseAt(after, anim, 0.25).worldVertices(after, slot, att);
+  anim.deform.push(tl);
+  const moved = without.map((v, i) => withDeform[i] - v).map((v) => Math.round(v * 1e6) / 1e6 + 0);
+  assert.deepEqual(moved, [0, 0, 0, 0, 5, -3, 0, 7]);
+  assert.equal(tl.keys[0].value.vertices.length, 16); // two bones per vertex
 });
 
 test('scripts make skins and fill them', async () => {

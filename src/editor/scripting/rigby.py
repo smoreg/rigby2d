@@ -245,13 +245,15 @@ class Mesh:
         self._data = _call("set_mesh_vertices", slot=self._data["slot"], name=self._data["name"], vertices=[[float(x), float(y)] for x, y in vertices])
         return self
 
-    def key(self, offsets, time=None, animation=None, curve="linear"):
-        """A deform key: (dx, dy) added to each vertex (unweighted meshes)."""
-        return _call("key_deform", animation=_name(animation), slot=self._data["slot"], name=self._data["name"], time=time, offsets=[[float(x), float(y)] for x, y in offsets], curve=curve)
+    def key(self, offsets, time=None, animation=None, curve="linear", space=None):
+        """A deform key: (dx, dy) added to each vertex. Unweighted meshes: bone space ('local',
+        the default) or world units ('world'). Weighted meshes: world units, as the bones are
+        posed at that time."""
+        return _call("key_deform", animation=_name(animation), slot=self._data["slot"], name=self._data["name"], time=time, offsets=[[float(x), float(y)] for x, y in offsets], curve=curve, space=space)
 
-    def keys(self, animation=None):
-        """Deform keys: list of dicts with time, offsets and curve."""
-        return _call("deform_keys", animation=_name(animation), slot=self._data["slot"], name=self._data["name"])
+    def keys(self, animation=None, space=None):
+        """Deform keys: list of dicts with time, offsets and curve (offsets in the space key uses)."""
+        return _call("deform_keys", animation=_name(animation), slot=self._data["slot"], name=self._data["name"], space=space)
 
     def __repr__(self):
         return f"Mesh({self._data['slot']!r}, {self._data['name']!r})"

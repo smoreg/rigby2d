@@ -178,10 +178,13 @@ bone's space) or, for a weighted mesh, `weights` (per vertex: `[{'bone', 'x', 'y
 | --- | --- |
 | `mesh.world()` | The vertices in world space, in the pose shown |
 | `mesh.set_vertices(vertices)` | Moves an unweighted mesh's setup vertices |
-| `mesh.key(offsets, time=None, animation=None, curve='linear')` | A deform key: `(dx, dy)` added to each vertex (unweighted meshes) |
-| `mesh.keys(animation=None)` | Its deform keys: `[{'time', 'offsets', 'curve'}]` |
+| `mesh.key(offsets, time=None, animation=None, curve='linear', space=None)` | A deform key: `(dx, dy)` added to each vertex. Unweighted meshes: in the bone's space (`'local'`, the default) or world units (`'world'`). Weighted meshes: world units, as the bones are posed at that time |
+| `mesh.keys(animation=None, space=None)` | Its deform keys: `[{'time', 'offsets', 'curve'}]`, offsets in the same space as `key` |
 
-The vertices of a weighted mesh belong to its bones, so move the bones instead.
+The setup vertices of a weighted mesh belong to its bones, so move the bones to change them. A
+deform key on a weighted mesh moves each vertex by its world offset at the key's time: the offset is
+turned into the space of each bone the vertex follows, as the editor's mesh tool does, so it stays
+attached to those bones in the rest of the animation.
 
 ### Skins
 
@@ -298,8 +301,7 @@ def breathing():
 ## Limits
 
 - Scripts can use the Python standard library. Packages from PyPI are not available yet.
-- Deform keys work on unweighted meshes; for weighted meshes, key their bones. Clipping, path and
-  bounding box shapes can be read with `slot.mesh()` but not edited yet.
+- Clipping, path and bounding box shapes can be read with `slot.mesh()` but not edited yet.
 - The editor keeps working while a script runs. If a script never finishes, *Scripts ▸ Stop the
   running script* stops it; Python restarts with your library and add-ons.
 - Edits you make in the editor while a script runs are replaced by the script's result.

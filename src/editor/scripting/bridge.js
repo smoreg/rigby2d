@@ -10,6 +10,7 @@ import { constraintChannels, setConstraintKey, setIkKey } from '../../core/const
 import { EASE_IN, EASE_IN_OUT, EASE_OUT, LINEAR, STEPPED, isBezier } from '../../core/curve.js';
 import { makeBone, makeSlot, vertexCount } from '../../core/model.js';
 import { transform } from '../../core/math.js';
+import { poseAt } from '../../core/keying.js';
 import { applyDrawOrder } from '../../core/pose.js';
 import { keepPoseOffsets } from '../constraintoffsets.js';
 
@@ -114,6 +115,39 @@ function skinOf(doc, name) {
 function attachmentOf(doc, slot, name, skin = null) {
   const att = skin === null || skin === undefined ? doc.attachment(slot, name) : doc.skinAttachments(slot, skinOf(doc, skin) ? skin : null).find((a) => a.name === name);
   return att ?? fail(`Slot '${doc.slots[slot].name}' has no attachment '${name}'${skin ? ` in skin '${skin}'` : ''}`);
+}
+
+/** World offsets per vertex as deform values: the slot bone's space, or each weight's bone. */
+function worldToDeform(doc, pose, slot, att, world) {
+  const local = (bone, i) => pose.world[bone].inverse().applyVector([world[2 * i], world[2 * i + 1]]);
+  if (!att.weights) return world.flatMap((_, i) => (i % 2 ? [] : local(doc.slots[slot].bone, i / 2)));
+  const out = [];
+  att.weights.forEach((v, i) => {
+    for (const w of v) out.push(...local(w.bone, i));
+  });
+  return out;
+}
+
+/** Deform values back as world offsets per vertex (the weighted sum of each bone's offset). */
+function deformToWorld(doc, pose, slot, att, values) {
+  const out = [];
+  if (!att.weights) {
+    const m = pose.world[doc.slots[slot].bone];
+    for (let i = 0; i + 1 < values.length; i += 2) out.push(...m.applyVector([values[i], values[i + 1]]));
+    return out;
+  }
+  let k = 0;
+  for (const v of att.weights) {
+    let x = 0;
+    let y = 0;
+    for (const w of v) {
+      const [dx, dy] = pose.world[w.bone].applyVector([values[k++], values[k++]]);
+      x += dx * w.weight;
+      y += dy * w.weight;
+    }
+    out.push(x, y);
+  }
+  return out;
 }
 
 const pairs = (flat) => Array.from({ length: Math.floor((flat?.length ?? 0) / 2) }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
@@ -427,33 +461,46 @@ export const API = {
     return meshInfo(doc, s, att);
   },
 
-  /** A deform key: offsets [(dx, dy), ...] added to each vertex of an unweighted mesh. */
-  key_deform(app, { animation = null, slot, name, time = null, offsets, curve = 'linear', skin = null }) {
+  /**
+   * A deform key: offsets [(dx, dy), ...], one per vertex. Unweighted meshes: in the slot bone's
+   * space (space 'local', the default) or world units ('world'). Weighted meshes: world units only,
+   * each turned into its bones' spaces as they are posed at that time, as the editor's mesh tool
+   * does, so every vertex moves by its offset there.
+   */
+  key_deform(app, { animation = null, slot, name, time = null, offsets, curve = 'linear', skin = null, space = null }) {
     const doc = app.doc;
     const anim = animationOf(app, animation);
     const s = slotIndex(doc, slot);
     const att = attachmentOf(doc, s, name, skin);
     if (att.type !== 'mesh') fail(`'${name}' is not a mesh`);
-    if (att.weights) fail(`'${name}' is weighted: deform keys of weighted meshes are not in the scripting API yet`);
+    const sp = space ?? (att.weights ? 'world' : 'local');
+    if (sp !== 'local' && sp !== 'world') fail(`space is 'local' or 'world', not '${sp}'`);
+    if (att.weights && sp !== 'world') fail(`'${name}' is weighted: its offsets are in world units (space='world')`);
     const flat = checkPairs(offsets, vertexCount(att), 'offsets');
     const t = roundTime(time ?? app.time);
+    const values = sp === 'world' ? worldToDeform(doc, poseAt(doc, anim, t), s, att, flat) : flat;
     const skinName = skin && skin !== 'default' ? skin : null;
     let tl = anim.deform.find((d) => d.slot === s && d.attachment === name && (d.skin ?? null) === skinName);
     if (!tl) anim.deform.push((tl = { skin: skinName, slot: s, attachment: name, keys: [] }));
-    putKey(anim, tl.keys, t, { offset: 0, vertices: flat }, curve);
+    putKey(anim, tl.keys, t, { offset: 0, vertices: values }, curve);
     return { animation: anim.name, slot, attachment: name, time: t, keys: tl.keys.length };
   },
 
-  deform_keys(app, { animation = null, slot, name, skin = null }) {
+  /** Deform keys as offsets per vertex: in bone space (unweighted), or world units at the key's time (weighted, or space 'world'). */
+  deform_keys(app, { animation = null, slot, name, skin = null, space = null }) {
+    const doc = app.doc;
     const anim = animationOf(app, animation);
-    const s = slotIndex(app.doc, slot);
+    const s = slotIndex(doc, slot);
+    const att = attachmentOf(doc, s, name, skin);
+    const sp = space ?? (att.weights ? 'world' : 'local');
     const skinName = skin && skin !== 'default' ? skin : null;
     const tl = anim.deform.find((d) => d.slot === s && d.attachment === name && (d.skin ?? null) === skinName);
+    const n = att.weights ? att.weights.reduce((sum, v) => sum + v.length * 2, 0) : vertexCount(att) * 2;
     return (tl?.keys ?? []).map((k) => {
-      const n = vertexCount(attachmentOf(app.doc, s, name, skin));
-      const full = new Array(n * 2).fill(0);
+      const full = new Array(n).fill(0);
       (k.value?.vertices ?? []).forEach((v, i) => (full[(k.value.offset ?? 0) + i] = v));
-      return { time: k.time, offsets: pairs(full), curve: curveName(k.curve) };
+      const offsets = sp === 'world' || att.weights ? deformToWorld(doc, poseAt(doc, anim, k.time), s, att, full) : full;
+      return { time: k.time, offsets: pairs(offsets), curve: curveName(k.curve) };
     });
   },
 
