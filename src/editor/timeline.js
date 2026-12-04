@@ -521,9 +521,6 @@ export function cyclePasteMode(app) {
   app.setStatus(msg[pasteMode]);
 }
 
-/** The key list a copied track pastes into, creating bone/slot timelines as needed. Other track
- *  kinds (deform, IK, constraints, sequences, draw order, events) paste only where they exist. */
-
 /**
  * Pastes the clipboard at the playhead. Prompts when the keys would run past the animation's end.
  * `reversed` pastes the keys back to front, so the copied motion plays backwards.

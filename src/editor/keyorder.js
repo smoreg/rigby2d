@@ -122,8 +122,9 @@ export function trackKeys(anim, track) {
 
 /**
  * The key list of a track to write into (paste, clear), creating a bone or slot timeline the
- * animation does not have yet. A deform track also names its slot, so it is matched before slot
- * tracks: otherwise its keys would land in the slot's image-swap track (issue #58).
+ * animation does not have yet; other kinds (deform, IK, constraints, draw order, events) only where
+ * they exist. A deform track also names its slot, so it is matched before slot tracks: otherwise
+ * its keys would land in the slot's image-swap track (issue #58).
  */
 export function writableTrackKeys(anim, track) {
   if (track.deform !== undefined) return anim.deform[track.deform]?.keys ?? null;

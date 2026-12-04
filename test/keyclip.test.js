@@ -224,7 +224,7 @@ test('deform keys paste into the deform track, never into the slot image track (
   const anim = new Animation('wave', f(30));
   // The cape slot swaps images and has its mesh deformed: two tracks that both name slot 1.
   anim.slotTimelineMut(1).attachment.push({ time: 0, value: 'cape' });
-  anim.deform.push({ skin: null, slot: 1, attachment: 'cape', keys: [{ time: f(2), offset: 0, vertices: [1, 2, 3, 4], curve: 'linear' }] });
+  anim.deform.push({ skin: null, slot: 1, attachment: 'cape', keys: [{ time: f(2), value: { offset: 0, vertices: [1, 2, 3, 4] }, curve: 'linear' }] });
   const deformRow = { deform: 0, slot: 1 };
   const clip = makeClipboard([{ track: trackRef(doc, anim, deformRow), keys: writableTrackKeys(anim, deformRow) }]);
   const pasted = pasteClipboard(clip, f(10), { mode: 'all', snap, replace: true }, (ref) => {
@@ -232,7 +232,7 @@ test('deform keys paste into the deform track, never into the slot image track (
     return tr ? writableTrackKeys(anim, tr) : null;
   });
   assert.equal(pasted.length, 1);
-  assert.deepEqual(anim.deform[0].keys.map((k) => [Math.round(k.time * FPS), k.vertices]), [[2, [1, 2, 3, 4]], [10, [1, 2, 3, 4]]]);
+  assert.deepEqual(anim.deform[0].keys.map((k) => [Math.round(k.time * FPS), k.value.vertices]), [[2, [1, 2, 3, 4]], [10, [1, 2, 3, 4]]]);
   // The image track is untouched: a stray key without an image name would hide the cape.
   assert.deepEqual(anim.slotTimeline(1).attachment, [{ time: 0, value: 'cape' }]);
   // Clearing a deform row (overwrite) clears deform keys, not the image swaps either.
