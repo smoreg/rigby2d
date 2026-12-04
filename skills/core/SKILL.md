@@ -55,7 +55,9 @@ blind.** Look at a picture before a change and after it.
      it only answers.
 4. **Check.** Render the same frames again and compare them with the pictures from step 2.
    `validate_project` checks the file and its images. `sample_pose` gives the exact world
-   transforms of bones at a time, when a picture is not precise enough.
+   transforms of bones at a time, when a picture is not precise enough. `measure_rig` shows what
+   a frame costs a game to draw (vertices, triangles, draw calls, clipping, skinning), and over a
+   whole animation it gives the peaks. Check it after adding meshes, clipping or new images.
 
 Report what you changed, and show the before and after pictures.
 
