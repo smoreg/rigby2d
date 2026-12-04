@@ -11,6 +11,7 @@ import { createEditTools } from '../mcp/edits.js';
 import { createFilmTools } from '../mcp/film.js';
 import { ToolError, checkArguments } from '../mcp/protocol.js';
 import { createRiggingTools } from '../mcp/rigging.js';
+import { createRenderTools } from '../mcp/render.js';
 import { createSceneTools } from '../mcp/scene.js';
 import { createScriptTools } from '../mcp/scripting.js';
 import { Workspace, createTools } from '../mcp/tools.js';
@@ -30,7 +31,7 @@ class OpenWorkspace extends Workspace {
 /** Every MCP tool, by name, bound to an open workspace rooted at the current folder. */
 export function toolTable(cwd = process.cwd()) {
   const ws = new OpenWorkspace([cwd]);
-  const tools = [...createTools(ws), ...createEditTools(ws), ...createFilmTools(ws), ...createRiggingTools(ws), ...createSceneTools(ws), ...createScriptTools(ws)];
+  const tools = [...createTools(ws), ...createEditTools(ws), ...createFilmTools(ws), ...createRiggingTools(ws), ...createRenderTools(ws), ...createSceneTools(ws), ...createScriptTools(ws)];
   return new Map(tools.map((t) => [t.name, t]));
 }
 
