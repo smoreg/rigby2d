@@ -319,7 +319,8 @@ function drawOverlays(px, doc, pose, overlays, toScreen) {
           const w = pts.map((_, v) => (source.weights ? (source.weights[v]?.find((x) => x.bone === weightBone)?.weight ?? 0) : doc.slots[i].bone === weightBone ? 1 : 0));
           for (let t = 0; t + 2 < tris.length; t += 3) {
             const [a, b, c] = [tris[t], tris[t + 1], tris[t + 2]];
-            if (pts[a] && pts[b] && pts[c]) px.triangle(pts[a], pts[b], pts[c], heat(w[a]), heat(w[b]), heat(w[c]), 0.55);
+            // Triangles the bone does not move stay uncovered, so the picture still reads.
+            if (pts[a] && pts[b] && pts[c] && (w[a] || w[b] || w[c])) px.triangle(pts[a], pts[b], pts[c], heat(w[a]), heat(w[b]), heat(w[c]), 0.55);
           }
         }
         if (want.has('mesh')) {

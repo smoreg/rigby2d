@@ -12,7 +12,7 @@ import { encodePng } from './png.js';
 import { ToolError, withImages } from './protocol.js';
 import { PATH, READ_ONLY, loadProject, rasterLookup } from './tools.js';
 
-const OVERLAY_ITEMS = { type: 'string', description: `One of ${OVERLAYS.map((o) => `'${o}'`).join(', ')}, or 'weights:<bone>' to colour the meshes by that bone's weights (blue 0, red 1).` };
+const OVERLAY_ITEMS = { type: 'string', description: `One of ${OVERLAYS.map((o) => `'${o}'`).join(', ')}, or 'weights:<bone>' to colour the meshes by that bone's weights (blue for little, red for 1; triangles it does not move stay uncoloured).` };
 
 const COMMON = {
   path: PATH,
