@@ -76,6 +76,8 @@ all of its parameters, generated from the server itself.
 | `export_sprite_sheet` | Renders animations into a sprite sheet (PNG + JSON hash), a Defold atlas with frames, or PNG frames, into a folder. | Yes |
 | `export_defold_model` | Writes a Rigby2D model for Defold from a character (`.rigby`, or `.skel` / `.json` with its atlas): skeleton, images with a Defold atlas, the `.rigbymodel` component and a game object. The Defold editor plays it live. | Yes |
 | `world_to_local` | Converts a world point into a bone's local coordinates, in the setup pose or at a time in an animation. | No |
+| `render_frame` | Draws the rig at one moment (setup pose, or an animation at a time or frame) as a PNG picture the assistant sees, with optional overlays: `bones`, `mesh`, `weights:<bone>`, `shapes`, `ik`, `labels`. Also lists where each bone is in the picture, in pixels. `output` saves the PNG too. | Only with `output` |
+| `render_sheet` | Draws several moments of an animation side by side, framed alike and captioned with frame and time: evenly spaced (`count`, `from`, `to`), every `step` seconds, or at given `times`. Overlays as `render_frame`. | Only with `output` |
 | `lint_animations` | Checks motion: jumps between frames, loops whose last frame doesn't match the first, keys showing attachments a slot doesn't have, rotate keys an IK constraint overrides. Advisory. | No |
 
 ### Editing
@@ -204,12 +206,14 @@ print('done')"
 ### Not available through MCP
 
 Rendering PNG sequences, WebM and MP4 uses the editor's GPU drawing and video encoders: use
-*File ▸ Render animation* in the editor.
+*File ▸ Render animation* in the editor. To look at a pose or a motion, use `render_frame` and
+`render_sheet`: they draw with the software renderer, as `export_sprite_sheet` does.
 
 ### Conventions
 
 Coordinates are in skeleton units with Y up; angles are in degrees. Results are returned both as
-structured content and as JSON text.
+structured content and as JSON text. `render_frame` and `render_sheet` add the picture as PNG image
+content after the text, so the assistant sees it; it is not part of the structured content.
 
 ### Notes
 
@@ -229,7 +233,7 @@ structured content and as JSON text.
 
 - Every path is resolved inside the `--root` folders. Symbolic links are followed before the
   check, so links cannot lead outside them. Relative paths resolve against the first root.
-- Only `convert_project`, `export_sprite_sheet`, the editing tools and `run_script` write: the project file they are
+- Only `convert_project`, `export_sprite_sheet`, the editing tools, `run_script` and the render tools given `output` write: the project file they are
   given, the `output` file, or new files in `output_folder`. `add_audio_track` and `run_script` (`script_file`) read files inside
   the roots. The tools never delete files and make no network requests. Scripts run sandboxed,
   without access to files or the network.

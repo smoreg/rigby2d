@@ -52,6 +52,18 @@ export function checkArguments(schema, args) {
 }
 
 /**
+ * A tool result's pictures: `result[IMAGES] = [{ data (base64), mimeType }]` sends them as image
+ * content after the result's JSON text. A symbol key stays out of the JSON and the structured content.
+ */
+export const IMAGES = Symbol('images');
+
+/** `value` with PNG pictures (bytes) attached for the client to show. */
+export function withImages(value, pngs) {
+  value[IMAGES] = pngs.map((bytes) => ({ data: Buffer.from(bytes).toString('base64'), mimeType: 'image/png' }));
+  return value;
+}
+
+/**
  * Creates a server. `tools` are { name, title, description, inputSchema, annotations, handler },
  * where `handler(args)` returns a JSON-serializable object (sent as structured content and as
  * text) or throws `ToolError`. Returns { handle(message) -> Promise<response | null> }.
@@ -72,7 +84,8 @@ export function createServer({ name, title, version, instructions, tools, log = 
     if (problems.length) return { result: toolError(`Invalid arguments: ${problems.join('; ')}.`) };
     try {
       const value = await tool.handler(args);
-      return { result: { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }], structuredContent: value, isError: false } };
+      const images = (value?.[IMAGES] ?? []).map(({ data, mimeType }) => ({ type: 'image', data, mimeType }));
+      return { result: { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }, ...images], structuredContent: value, isError: false } };
     } catch (e) {
       if (e instanceof ToolError) return { result: toolError(e.message) };
       log(`tool ${tool.name} failed: ${e?.stack ?? e}`);

@@ -528,7 +528,7 @@ async function defoldModel(ws, { input, output_folder, name, folder, animation =
 // ---- sprite sheets ----------------------------------------------------------------------------
 
 /** Image lookup for a loaded project: the work file's images, or the export's atlas or images folder. */
-async function rasterLookup(p) {
+export async function rasterLookup(p) {
   const decode = (bytes, pma = false) => ({ ...decodePng(bytes), pma });
   if (p.format === 'rigby') {
     const textures = new Map();

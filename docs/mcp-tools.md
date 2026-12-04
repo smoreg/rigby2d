@@ -9,7 +9,7 @@ root folders. Editing tools save the file in its own format, or a copy when `out
 
 <!-- generated:mcp-tools -->
 
-The server has **61 tools**. Parameters marked **required** must be given; the others are optional.
+The server has **63 tools**. Parameters marked **required** must be given; the others are optional.
 
 ### `inspect_project`
 
@@ -738,6 +738,51 @@ Copy animations from one character to another (any format): bones are matched au
 | `replace` | boolean | Replace target animations with the same name. |
 | `output` | string | Save to this file instead of changing the input (same format as the input, inside the workspace). |
 | `overwrite` | boolean | Replace `output` if it already exists (default false). |
+
+### `render_frame`
+
+Draws the rig at one moment, as a PNG picture you can look at: the setup pose, or an animation at a time or frame (physics plays from the start, as in playback). Overlays show bones, mesh wireframes, a bone's weights, shapes, IK targets and bone names. The result also gives each bone's head and tip in picture pixels (legend), to tie what you see to bone names. Use it to check a pose, a mesh, weights or a key after editing. *Read only.*
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `animation` | string | Animation to show. Leave out for the setup pose (render_frame). |
+| `skin` | string | Skin to show ('default' or a skin name). Default: the default skin. |
+| `overlays` | list of string | Drawn over the picture: 'bones' (bones as the editor colours them, point bones as rings), 'mesh' (triangles, hull and vertices of visible meshes), 'shapes' (bounding boxes green, clipping red, paths orange, points yellow), 'ik' (IK targets and the line from the chain's tip), 'labels' (bone names), 'weights:<bone>'. |
+| `background` | string | Background colour: '#rrggbb' (default '#3a3d42') or 'transparent'. |
+| `bounds` | list of number | World rectangle to frame, [x0, y0, x1, y1] in skeleton units (Y up). Default: what is drawn, plus the bones when overlays are on. |
+| `scale` | number | Pixels per skeleton unit. Overrides size. |
+| `fps` | integer | Frame rate for frame numbers and physics steps. Default: the project frame rate. |
+| `output` | string | Also write the PNG to this file (inside the workspace). |
+| `overwrite` | boolean | Replace an existing output file. Default false. |
+| `time` | number | Seconds into the animation. Default 0. |
+| `frame` | integer | Frame number at the project frame rate (instead of time). |
+| `size` | integer | Longest side of the picture in pixels. Default 640. |
+
+### `render_sheet`
+
+Draws several moments of an animation side by side in one PNG picture, framed alike so the motion reads across cells; each cell is captioned with its frame and time. Pick the moments with times, or count (evenly from from to to, default 12 over the whole animation), or step (every so many seconds). Overlays as render_frame. Use it to review a whole motion at a glance: arcs, spacing, holds, pops. *Read only.*
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` **required** | string | Project file: a .rigby work file or a skeleton .json / .skel export. Relative paths resolve against the first workspace root. |
+| `animation` **required** | string | Animation to show. Leave out for the setup pose (render_frame). |
+| `skin` | string | Skin to show ('default' or a skin name). Default: the default skin. |
+| `overlays` | list of string | Drawn over the picture: 'bones' (bones as the editor colours them, point bones as rings), 'mesh' (triangles, hull and vertices of visible meshes), 'shapes' (bounding boxes green, clipping red, paths orange, points yellow), 'ik' (IK targets and the line from the chain's tip), 'labels' (bone names), 'weights:<bone>'. |
+| `background` | string | Background colour: '#rrggbb' (default '#3a3d42') or 'transparent'. |
+| `bounds` | list of number | World rectangle to frame, [x0, y0, x1, y1] in skeleton units (Y up). Default: what is drawn, plus the bones when overlays are on. |
+| `scale` | number | Pixels per skeleton unit. Overrides size. |
+| `fps` | integer | Frame rate for frame numbers and physics steps. Default: the project frame rate. |
+| `output` | string | Also write the PNG to this file (inside the workspace). |
+| `overwrite` | boolean | Replace an existing output file. Default false. |
+| `times` | list of number | Exact times in seconds. |
+| `from` | number | First time in seconds. Default 0. |
+| `to` | number | Last time in seconds. Default: the end of the animation. |
+| `count` | integer | Number of evenly spaced moments. Default 12. |
+| `step` | number | Seconds between moments (instead of count). |
+| `columns` | integer | Cells per row. Default: about square. |
+| `cell` | integer | Longest side of a cell in pixels. Default 256. |
+| `captions` | boolean | Frame and time in each cell. Default true. |
 
 ### `add_actor`
 
