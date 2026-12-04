@@ -48,7 +48,16 @@ const CASES = [
     r.app.mode = 'animate';
     r.app.select({ bone: r.app.doc.boneIndex('forearm_r') ?? 3 });
   }],
+  // View ▸ Metrics (Game workspace) in Animate mode with a slot selected, so every row shows.
+  ['main-nila-metrics', async (r) => {
+    r.workspaceBefore = r.app.workspace;
+    r.app.setWorkspace('game');
+    r.app.mode = 'animate';
+    r.app.select({ slot: r.app.doc.slots.findIndex((x, i) => r.app.doc.attachment(i, x.attachment)?.type === 'mesh') });
+    (await import('/src/editor/metricswindow.js')).openMetricsWindow(r.app);
+  }],
   ['main-nila-mesh', async (r) => {
+    if (r.workspaceBefore) r.app.setWorkspace(r.workspaceBefore);
     r.app.mode = 'setup';
     const s = r.app.doc.slots.findIndex((x, i) => r.app.doc.attachment(i, x.attachment)?.type === 'mesh');
     r.app.select({ slot: s });
@@ -155,7 +164,10 @@ for (const lang of LANGUAGES) {
       if (filter && !name.includes(filter)) continue;
       const id = `${lang}-${sizeName}-${name}`;
       errors.length = 0;
-      await page.evaluate(() => document.querySelectorAll('.modal-backdrop, .popup').forEach((e) => e.remove()));
+      await page.evaluate(async () => {
+        document.querySelectorAll('.modal-backdrop, .popup').forEach((e) => e.remove());
+        (await import('/src/editor/metricswindow.js')).closeMetricsWindow();
+      });
       try {
         await page.evaluate(`(${action})(window.rigby)`);
       } catch (e) {
@@ -171,6 +183,10 @@ for (const lang of LANGUAGES) {
         for (const sel of ['#viewbar', '#controls']) {
           const el = document.querySelector(sel);
           if (el && el.offsetParent && el.scrollWidth > el.clientWidth + 1) out.push(`${sel} overflows (${el.scrollWidth} > ${el.clientWidth})`);
+        }
+        for (const w of document.querySelectorAll('.float-window')) {
+          const r = w.getBoundingClientRect();
+          if (r.left < 0 || r.top < 0 || r.right > vw || r.bottom > vh) out.push(`floating window outside the window (${Math.round(r.width)}x${Math.round(r.height)})`);
         }
         const dialog = [...document.querySelectorAll('.modal-backdrop .modal')].pop();
         if (dialog) {

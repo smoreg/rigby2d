@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // measure_rig: what drawing a rig costs a game, at a moment or over an animation (src/core/metrics.js).
-// Like Spine's Metrics view: attachments, vertices, triangles, draw calls, clipping, skinning.
+// Like Spine's Metrics view: bones, attachments, vertices, triangles, area, draw calls, clipping,
+// skinning, timelines.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { parseAtlas } from '../core/atlas.js';
-import { measurePose, peaks } from '../core/metrics.js';
+import { countTimelines, measurePose, peaks } from '../core/metrics.js';
 import { posesAt } from '../editor/renderview.js';
 import { ToolError } from './protocol.js';
 import { PATH, READ_ONLY, loadProject } from './tools.js';
@@ -38,7 +39,7 @@ export function createMetricsTools(ws) {
       name: 'measure_rig',
       title: 'Measure drawing cost',
       description:
-        "What drawing the rig costs a game, as Spine's Metrics view shows it: attachments shown, vertices and triangles sent to the GPU, draw calls (a new batch each time the texture or blend mode changes along the draw order), clipping (polygons, slots clipped, triangles before and after) and skinning (weighted vertices and bone influences). For the setup pose, an animation at a time, or every frame of an animation (then the peak of each measure, when it happens and the mean). Draw calls count atlas pages for a skeleton export with an atlas, otherwise one texture per image; drawCallsOneTexture is the count with every image on one atlas page. Read only.",
+        "What the rig costs a game, as Spine's Metrics view shows it: bones and constraints to compute, attachments (in all skins and shown), vertices transformed by bones and sent to the GPU, triangles, area (pixels filled at full size, overdraw included), draw calls (a new batch each time the texture or blend mode changes along the draw order), clipping (polygons, slots clipped, triangles before and after), skinning (weighted vertices and bone influences) and the timelines an animation applies. For the setup pose, an animation at a time, or every frame of an animation (then the peak of each measure, when it happens and the mean). Draw calls count atlas pages for a skeleton export with an atlas, otherwise one texture per image; drawCallsOneTexture is the count with every image on one atlas page. Read only.",
       inputSchema: {
         type: 'object',
         properties: {
@@ -66,7 +67,7 @@ export function createMetricsTools(ws) {
         if ((args.time !== undefined || args.frame !== undefined) && !anim) throw new ToolError('time and frame need an animation.');
         const fps = args.fps ?? doc.settings?.fps ?? 30;
         const { textureOf, textureSource } = await texturesOf(p);
-        const base = { animation: anim?.name ?? null, skin: args.skin ?? 'default', textureSource };
+        const base = { animation: anim?.name ?? null, skin: args.skin ?? 'default', textureSource, ...(anim ? { timelines: countTimelines(anim) } : {}) };
         if (!anim || args.time !== undefined || args.frame !== undefined) {
           const time = args.frame !== undefined ? args.frame / fps : (args.time ?? 0);
           let m;

@@ -35,6 +35,7 @@ import { checkItem, closeMenu, h, isMenuOpen, menuHeading, menuNote, popupMenu, 
 import { uiIcon } from './ui.js';
 import * as log from './log.js';
 import { toggleLogWindow, windowOpen as logOpen } from './logwindow.js';
+import { metricsOpen, toggleMetricsWindow, updateMetricsWindow } from './metricswindow.js';
 import { Scripts } from './scripting/scriptui.js';
 import { LiveLink } from './livelink.js';
 import { createTutorials } from './tutorials/index.js';
@@ -349,6 +350,7 @@ function menus() {
       ]),
       { label: t('Themes…'), title: t('Make your own theme, or import one'), action: () => openThemes(app) },
       { label: logOpen() ? t('Hide log') : t('Log'), action: () => toggleLogWindow() },
+      ...(has(app, 'metrics') ? [{ label: metricsOpen() ? t('Hide metrics') : t('Metrics'), title: t('What the frame on screen costs a game to draw'), action: () => toggleMetricsWindow(app) }] : []),
       'separator',
       { label: t('Fit the skeleton in view'), shortcut: sc('view.fit'), action: () => (app.frameRequest = true) },
       { label: t('Frame the selection'), shortcut: sc('view.frameSelected'), action: () => viewport.frameSelected() },
@@ -854,6 +856,7 @@ function frame(now) {
       p.render(app, p.el);
     }
   }
+  updateMetricsWindow(app, now);
   renderMenuBar();
   // A message dims once it is old, so advice about an earlier action doesn't read as current.
   const status = app.status;
