@@ -29,7 +29,8 @@ Serves the Model Context Protocol over stdin/stdout for AI assistants.
   --root <dir>   Folder the tools may access (repeatable; default: current folder).
   <dir>          The same, without --root.
   --live [port]  Also offer the live link to an open Rigby2D editor (live_status, live_run_python,
-                 live_render, live_save), listening on 127.0.0.1:port (default ${DEFAULT_PORT}).
+                 live_render, live_save), listening on 127.0.0.1:port (default ${DEFAULT_PORT};
+                 when it is taken, the next free port: live_status tells which).
   --help         Show this help.
   --version      Show the version.
 
@@ -86,11 +87,12 @@ async function main() {
     try {
       const port = await bridge.start();
       log(`live link on 127.0.0.1:${port}`);
+      liveTools = createLiveTools(bridge);
     } catch (e) {
-      log(`the live link cannot listen on port ${args.live}: ${e.message}`);
-      process.exit(2);
+      // The other tools work without it: go on, as when --live is not given.
+      log(`the live link cannot listen on 127.0.0.1:${args.live}: ${e.message}; going on without it`);
+      bridge = null;
     }
-    liveTools = createLiveTools(bridge);
   }
   const server = createServer({
     name: 'rigby2d',

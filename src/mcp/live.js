@@ -24,6 +24,8 @@ export const EDITOR_ORIGINS = ['tauri://localhost', 'http://tauri.localhost', 'h
 const MAX_BODY = 32 * 1024 * 1024; // a rendered picture comes back in a reply
 const KEEPALIVE_MS = 15000;
 const MAX_WRONG_CODES = 5;
+/** Ports tried from the wanted one up, when it is taken. */
+export const PORT_TRIES = 10;
 
 /** Six digits, easy to type. */
 const newCode = () => String(crypto.randomInt(0, 1e6)).padStart(6, '0');
@@ -43,18 +45,31 @@ export class LiveBridge {
     this.port = null;
   }
 
-  /** Starts listening; resolves to the port. */
-  start() {
+  /**
+   * Starts listening on the wanted port or, when another program (another assistant session) has
+   * it, on the next free one of `tries` ports; resolves to the port.
+   */
+  async start(tries = PORT_TRIES) {
     this.server = http.createServer((req, res) => this.handle(req, res).catch((e) => this.fail(res, 500, e.message)));
-    return new Promise((resolve, reject) => {
-      this.server.once('error', reject);
-      this.server.listen(this.wantedPort, '127.0.0.1', () => {
-        this.port = this.server.address().port;
-        this.keepalive = setInterval(() => this.stream?.write(': keepalive\n\n'), KEEPALIVE_MS);
-        this.keepalive.unref?.();
-        resolve(this.port);
-      });
-    });
+    for (let i = 0; ; i++) {
+      const port = this.wantedPort === 0 ? 0 : this.wantedPort + i;
+      try {
+        await new Promise((resolve, reject) => {
+          this.server.once('error', reject);
+          this.server.listen(port, '127.0.0.1', () => {
+            this.server.off('error', reject);
+            resolve();
+          });
+        });
+        break;
+      } catch (e) {
+        if (e.code !== 'EADDRINUSE' || port === 0 || i + 1 >= tries || port >= 65535) throw e;
+      }
+    }
+    this.port = this.server.address().port;
+    this.keepalive = setInterval(() => this.stream?.write(': keepalive\n\n'), KEEPALIVE_MS);
+    this.keepalive.unref?.();
+    return this.port;
   }
 
   stop() {
