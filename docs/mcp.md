@@ -216,7 +216,9 @@ print('done')"
 ### Live link: the editor that is open
 
 Started with `--live` (optionally a port; default 47821), the server also offers four tools that
-work on the project open in a Rigby2D editor on the same computer, while you watch:
+work on the project open in a Rigby2D editor on the same computer, while you watch. When another
+assistant session already has the port, the server takes the next free one (`live_status` tells
+which), and when it can listen on none, it goes on without the live tools:
 
 | Tool | What it does |
 | --- | --- |

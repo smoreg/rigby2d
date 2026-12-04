@@ -12,7 +12,7 @@ import { Skeleton, makeBone } from '../src/core/model.js';
 import { Pose } from '../src/core/pose.js';
 import { imageLookup } from '../src/core/draw.js';
 import { LiveLink, editorStatus } from '../src/editor/livelink.js';
-import { LiveBridge, createLiveTools } from '../src/mcp/live.js';
+import { LiveBridge, PORT_TRIES, createLiveTools } from '../src/mcp/live.js';
 import { decodePng, encodePng } from '../src/mcp/png.js';
 import { IMAGES, ToolError } from '../src/mcp/protocol.js';
 
@@ -98,6 +98,22 @@ test('the bridge answers only loopback editors that pair with the one-time code'
     await assert.rejects(createLiveTools(bridge)[1].handler({ code: '1' }), (e) => e instanceof ToolError && /Live link/.test(e.message) && e.message.includes(String(port)));
   } finally {
     await bridge.stop();
+  }
+});
+
+test('a second assistant session takes the next free port, not the first one\'s', async () => {
+  const first = new LiveBridge({ port: 0 });
+  const taken = await first.start();
+  const second = new LiveBridge({ port: taken });
+  try {
+    const port = await second.start();
+    assert.ok(port > taken && port < taken + PORT_TRIES, `${port} after ${taken}`);
+    assert.equal((await createLiveTools(second)[0].handler({})).port, port);
+    // One try only: the taken port is an error.
+    await assert.rejects(new LiveBridge({ port: taken }).start(1), /EADDRINUSE/);
+  } finally {
+    await second.stop();
+    await first.stop();
   }
 });
 
