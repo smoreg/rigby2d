@@ -14,7 +14,7 @@ import { dragValue, h, isMenuOpen, popupMenu, select, textField } from './widget
 import { button, dialog, iconButton, segmented, toggleButton, uiIcon } from './ui.js';
 // The dopesheet's row order and key-selection-by-index live in keyorder.js (core-only, so the
 // selection round trip can be tested in Node). Re-exported here so the windows import them as before.
-import { shownTracks as tracks, trackKeys, tweenSpans } from './keyorder.js';
+import { shownTracks as tracks, trackKeys, tweenSpans, writableTrackKeys } from './keyorder.js';
 import { askText } from './resultui.js';
 import { breakdownPose, deleteTime, insertTime } from './timeops.js';
 import { applyAutoCurves } from './curveauto.js';
@@ -521,14 +521,6 @@ export function cyclePasteMode(app) {
   app.setStatus(msg[pasteMode]);
 }
 
-/** The key list a copied track pastes into, creating bone/slot timelines as needed. Other track
- *  kinds (deform, IK, constraints, sequences, draw order, events) paste only where they exist. */
-function resolveTrackKeys(anim, track) {
-  if (track.bone !== undefined && track.channel) return anim.boneTimelineMut(track.bone)[track.channel];
-  if (track.slot !== undefined) return anim.slotTimelineMut(track.slot)[track.channel ?? 'attachment'];
-  return trackKeys(anim, track) ?? null;
-}
-
 /**
  * Pastes the clipboard at the playhead. Prompts when the keys would run past the animation's end.
  * `reversed` pastes the keys back to front, so the copied motion plays backwards.
@@ -575,13 +567,13 @@ function applyPaste(app, anim, pasteTime, opts, clip) {
     for (const r of areaRows(app, anim, rows)) {
       const track = rows[r].track;
       if (!track || copied.has(trackId(track))) continue; // copied tracks are cleared by pasteClipboard
-      const keys = resolveTrackKeys(anim, track);
+      const keys = writableTrackKeys(anim, track);
       if (keys) clearSpan(keys, from, end);
     }
   }
   const pasted = pasteClipboard(clip, pasteTime, { ...opts, snap, replace: pasteMode !== 'none' }, (ref) => {
     const track = findTrack(app.doc, anim, ref, true);
-    return track ? resolveTrackKeys(anim, track) : null;
+    return track ? writableTrackKeys(anim, track) : null;
   });
   resortAnimation(anim);
   endCopyArming(); // paste disarms the copy: the green source and the preview go away
