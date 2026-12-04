@@ -29,7 +29,7 @@ test('add_image stores the picture in a work file and shows it on a new slot', a
   const { dir, call, png } = await sandbox();
   await fs.copyFile(RIGBY, path.join(dir, 'rt.rigby'));
   await png('badge.png', 40, 20);
-  const r = await call('add_image', { path: 'rt.rigby', image: 'badge.png', slot: 'badge', bone: 'chest', x: 10, y: 5, rotation: 15 });
+  const r = await call('add_image', { path: 'rt.rigby', image: 'badge.png', slot: 'badge', bone: 'chest', x: 10, y: 5, rotation: 15, scaleX: 2, scaleY: 0.5 });
   assert.equal(r.createdSlot, true);
   assert.equal(r.shown, true);
   const p = await loadProject(path.join(dir, 'rt.rigby'));
@@ -37,7 +37,7 @@ test('add_image stores the picture in a work file and shows it on a new slot', a
   const slot = p.doc.slots.at(-1);
   assert.equal(slot.name, 'badge');
   assert.equal(p.doc.bones[slot.bone].name, 'chest');
-  assert.deepEqual([slot.attachments[0].width, slot.attachments[0].height, slot.attachments[0].offset.x, slot.attachments[0].offset.rotation], [40, 20, 10, 15]);
+  assert.deepEqual([slot.attachments[0].width, slot.attachments[0].height, slot.attachments[0].offset.x, slot.attachments[0].offset.rotation, slot.attachments[0].offset.scale_x, slot.attachments[0].offset.scale_y], [40, 20, 10, 15, 2, 0.5]);
   assert.ok(p.doc.images.some((i) => i.name === 'badge' && i.width === 40));
   // A second picture on the same slot, hidden; the same name again is refused.
   await png('badge2.png', 8, 8);
