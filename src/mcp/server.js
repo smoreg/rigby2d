@@ -84,7 +84,7 @@ async function main() {
       'face controls (add_face_control, set_face_control), and audio tracks with lip-sync (add_audio_track, lip_sync); inspect_project lists them. ' +
       'run_script runs a Python script with the rigby scripting API for anything the other tools do not cover (dry_run: true for queries). ' +
       'Scenes: add_actor puts characters (other .rigby files) on a stage, add_clip places their animations on the scene shots, set_actor and set_layer_depth stage them. autorig rigs layered artwork (a PSD or an unrigged .rigby) in one step; detect_parts previews it. retarget_animation copies animations between characters (map_bones previews the bone matching). ' +
-      'Rendering video is done in the editor (File > Render animation). ' +
+      'Rendering video is done in the editor (File > Render animation). render_frame and render_sheet return pictures to look at. ' +
       `Files must be inside the workspace: ${workspace.roots.join(', ')}.`,
     tools: [...createTools(workspace), ...createEditTools(workspace), ...createFilmTools(workspace), ...createRiggingTools(workspace), ...createRenderTools(workspace), ...createMetricsTools(workspace), ...createSceneTools(workspace), ...createScriptTools(workspace), ...authoringReadTools(workspace)],
     log,
