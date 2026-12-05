@@ -123,8 +123,9 @@ export function slotTools(ws, base, EDIT) {
         let slot = doc.slots.findIndex((s) => s.name === args.slot);
         const created = slot < 0;
         if (created) {
-          const bone = doc.bones.findIndex((b) => b.name === (args.bone ?? 'root'));
-          if (bone < 0) throw new ToolError(`No bone '${args.bone}'.`);
+          const boneName = args.bone ?? 'root';
+          const bone = doc.bones.findIndex((b) => b.name === boneName);
+          if (bone < 0) throw new ToolError(`No bone '${boneName}'. Bones: ${doc.bones.map((b) => b.name).join(', ') || 'none'}.`);
           doc.slots.push(makeSlot(args.slot, bone, null));
           slot = doc.slots.length - 1;
         } else if (args.bone !== undefined && doc.bones[doc.slots[slot].bone].name !== args.bone) {
@@ -173,7 +174,8 @@ export function slotTools(ws, base, EDIT) {
           ...base,
           animation: { type: 'string', description: 'Animation name.' },
           time: { type: 'number', minimum: 0, description: 'Seconds.' },
-          ...{ order: ORDER, ...MOVE },
+          order: ORDER,
+          ...MOVE,
           reset: { type: 'boolean', description: 'Back to the setup draw order.' },
         },
         required: ['path', 'animation', 'time'],
