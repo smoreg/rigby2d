@@ -226,8 +226,9 @@ claude mcp add rigby2d -- node /path/to/rigby2d/src/mcp/server.js /path/to/your/
 ```
 
 The link listens on 127.0.0.1 only and answers only the editor (the desktop app, the local
-development server and rigby2d.com); other programs need the code. The editor connects to the
-server, never the other way round, and the link ends when either closes.
+development server and rigby2d.com); other programs need the code. After five wrong codes the link
+takes no code at all until the assistant gives a new one, so the code cannot be guessed. The editor
+connects to the server, never the other way round, and the link ends when either closes.
 
 ### Not available through MCP
 

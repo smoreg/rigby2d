@@ -9,7 +9,8 @@
 //   POST /reply   { token, id, ok, result | error, trace }
 // Browsers send an Origin with each request: only the editor's own (the desktop app, the local
 // development server, rigby2d.com) are answered, so another web page cannot drive the link. The
-// pairing code keeps other programs on the computer from taking the editor's place.
+// pairing code keeps other programs on the computer from taking the editor's place: after a few
+// wrong codes no code is taken until the assistant gives the person a new one, so it can't be guessed.
 
 import crypto from 'node:crypto';
 import http from 'node:http';
@@ -37,6 +38,8 @@ export class LiveBridge {
     this.log = log;
     this.code = newCode();
     this.wrongCodes = 0;
+    /** Too many wrong codes: pairing waits for a new code from codeToShow(). */
+    this.locked = false;
     this.token = null;
     this.stream = null;
     this.pending = new Map();
@@ -85,11 +88,21 @@ export class LiveBridge {
     return !!this.stream;
   }
 
+  /** The code to give the person: a new one when too many wrong codes closed pairing. */
+  codeToShow() {
+    if (this.locked) {
+      this.code = newCode();
+      this.wrongCodes = 0;
+      this.locked = false;
+    }
+    return this.code;
+  }
+
   /** Sends `command` to the editor and resolves to its result (or rejects with its error). */
   request(command, args = {}, timeoutMs = 60000) {
     if (!this.stream) {
       throw new ToolError(
-        `No editor is connected. In the Rigby2D editor choose Help ▸ Connect an AI assistant, and under Live link enter port ${this.port} and code ${this.code}.`,
+        `No editor is connected. In the Rigby2D editor choose Help ▸ Connect an AI assistant, and under Live link enter port ${this.port} and code ${this.codeToShow()}.`,
       );
     }
     const id = this.nextId++;
@@ -156,12 +169,10 @@ export class LiveBridge {
 
     if (req.method === 'POST' && url.pathname === '/pair') {
       const body = await this.body(req);
+      if (this.locked) return this.fail(res, 403, 'too many wrong codes: ask the assistant for a new live link code');
       if (!body || String(body.code ?? '').trim() !== this.code) {
-        // Guessing: after a few wrong codes the code changes.
-        if (++this.wrongCodes >= MAX_WRONG_CODES) {
-          this.code = newCode();
-          this.wrongCodes = 0;
-        }
+        // Guessing: after a few wrong codes, no code is taken until the assistant shows a new one.
+        if (++this.wrongCodes >= MAX_WRONG_CODES) this.locked = true;
         return this.fail(res, 403, 'wrong code: ask the assistant for the live link code again');
       }
       this.code = newCode(); // used once
@@ -222,7 +233,7 @@ export function createLiveTools(bridge) {
       inputSchema: empty,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       handler: async () => {
-        if (!bridge.connected) return { connected: false, port: bridge.port, code: bridge.code, howTo: 'In the Rigby2D editor: Help ▸ Connect an AI assistant ▸ Live link, enter this port and code.' };
+        if (!bridge.connected) return { connected: false, port: bridge.port, code: bridge.codeToShow(), howTo: 'In the Rigby2D editor: Help ▸ Connect an AI assistant ▸ Live link, enter this port and code.' };
         return { connected: true, port: bridge.port, editor: await bridge.request('status', {}, 10000) };
       },
     },

@@ -101,6 +101,26 @@ test('the bridge answers only loopback editors that pair with the one-time code'
   }
 });
 
+test('wrong codes close pairing until the assistant shows a new code', async () => {
+  const bridge = new LiveBridge({ port: 0 });
+  const port = await bridge.start();
+  try {
+    const right = bridge.code;
+    const wrong = right === '000000' ? '000001' : '000000';
+    for (let i = 0; i < 5; i++) assert.equal((await raw(port, 'POST', '/pair', { body: { code: wrong } })).status, 403);
+    // Even the right code is refused now: guessing on has no chance.
+    const refused = await raw(port, 'POST', '/pair', { body: { code: right } });
+    assert.equal(refused.status, 403);
+    assert.match(JSON.parse(refused.text).error, /new live link code/);
+    // live_status (the assistant asking) gives a new code, and that one pairs.
+    const status = await createLiveTools(bridge)[0].handler({});
+    assert.match(status.code, /^\d{6}$/);
+    assert.equal((await raw(port, 'POST', '/pair', { body: { code: status.code } })).status, 200);
+  } finally {
+    await bridge.stop();
+  }
+});
+
 test('a second assistant session takes the next free port, not the first one\'s', async () => {
   const first = new LiveBridge({ port: 0 });
   const taken = await first.start();
