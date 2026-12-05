@@ -136,6 +136,8 @@ export class App {
     /** The file the open project was read from or last saved to, { path, fs }: watched for changes made outside the editor. */
     this.watchTarget = null;
     this.fileWatch = platform.fileStamp ? new FileWatch(platform.fileStamp) : null;
+    /** A look at the watched file is under way (the focus and the timer both ask). */
+    this.checkingFile = false;
     this.images = new Images();
     /** Mirror windows only: fetch an image's pixels from the authority on demand (images are not in
      *  the shared state snapshot). Null in the editor window, where every image is already loaded. */
