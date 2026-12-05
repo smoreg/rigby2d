@@ -45,6 +45,8 @@ test('add_image stores the picture in a work file and shows it on a new slot', a
   assert.equal(hidden.shown, false);
   await assert.rejects(call('add_image', { path: 'rt.rigby', image: 'badge.png', slot: 'badge' }), /already exists/);
   await assert.rejects(call('add_image', { path: 'rt.rigby', image: 'badge.png', slot: 'other', bone: 'nobody', name: 'x' }), /No bone 'nobody'/);
+  // An existing slot keeps its bone: asking for another one is a mistake, not a move.
+  await assert.rejects(call('add_image', { path: 'rt.rigby', image: 'badge2.png', slot: 'badge', bone: 'root', name: 'y' }), /is on bone 'chest', not 'root'/);
   await fs.rm(dir, { recursive: true, force: true });
 });
 
