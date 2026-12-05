@@ -7,6 +7,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { imageLookup } from '../core/draw.js';
 import { OVERLAYS, renderSheet, renderView } from '../editor/renderview.js';
 import { encodePng } from './png.js';
 import { ToolError, withImages } from './protocol.js';
@@ -44,9 +45,13 @@ async function prepare(ws, args) {
       if (!doc.bones.some((b) => b.name === o.slice(8))) throw new ToolError(`No bone '${o.slice(8)}' for the weights overlay.`);
     } else if (!OVERLAYS.includes(o)) throw new ToolError(`Unknown overlay '${o}'. Overlays: ${OVERLAYS.join(', ')}, weights:<bone>.`);
   }
-  const lookup = await rasterLookup(p);
-  return { source, doc, lookup, fps: args.fps ?? doc.settings?.fps ?? 30 };
+  // A skeleton whose pictures are not next to it yet still shows its bones and shapes.
+  const lookup = p.imageSource ? await rasterLookup(p) : imageLookup(new Map());
+  return { source, doc, lookup, fps: args.fps ?? doc.settings?.fps ?? 30, images: !!p.imageSource };
 }
+
+/** Said in the result when no images were found, so an empty picture is not mistaken for a bug. */
+const NO_IMAGES = { note: 'No images found next to this skeleton (no .atlas or images folder): only the overlays are drawn.' };
 
 async function writeOutput(ws, args, png) {
   if (!args.output) return null;
@@ -82,7 +87,7 @@ export function createRenderTools(ws) {
       },
       annotations: { ...READ_ONLY, idempotentHint: true },
       handler: async (args) => {
-        const { source, doc, lookup, fps } = await prepare(ws, args);
+        const { source, doc, lookup, fps, images } = await prepare(ws, args);
         const time = args.frame !== undefined ? args.frame / fps : (args.time ?? 0);
         let view;
         try {
@@ -103,6 +108,7 @@ export function createRenderTools(ws) {
             height: view.height,
             view: { x0: round(view.frame.x0), y1: round(view.frame.y1), unitsPerPixel: round(view.frame.scale, 5) },
             legend: view.legend,
+            ...(images ? {} : NO_IMAGES),
             ...(output ? { output } : {}),
           },
           [png],
@@ -132,7 +138,7 @@ export function createRenderTools(ws) {
       },
       annotations: { ...READ_ONLY, idempotentHint: true },
       handler: async (args) => {
-        const { source, doc, lookup, fps } = await prepare(ws, args);
+        const { source, doc, lookup, fps, images } = await prepare(ws, args);
         let sheet;
         try {
           sheet = renderSheet(doc, lookup, {
@@ -165,6 +171,7 @@ export function createRenderTools(ws) {
             columns: sheet.columns,
             cells: sheet.cells.map((c) => ({ frame: c.frame, time: Math.round(c.time * 1e4) / 1e4, x: c.x, y: c.y })),
             cellSize: sheet.cells.length ? [sheet.cells[0].width, sheet.cells[0].height] : null,
+            ...(images ? {} : NO_IMAGES),
             ...(output ? { output } : {}),
           },
           [png],
