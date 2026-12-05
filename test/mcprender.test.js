@@ -167,3 +167,32 @@ test('render_frame and render_sheet return PNG pictures of the Rigbytron project
   }
   await fs.rm(tmp, { recursive: true, force: true });
 });
+
+test('render_frame draws a skeleton without its images: the overlays, with a note', async () => {
+  const tmp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rigby-render-')));
+  const skeleton = {
+    skeleton: { spine: '4.2.00' },
+    bones: [{ name: 'root' }, { name: 'arm', parent: 'root', length: 60, rotation: 30 }],
+    slots: [{ name: 'body', bone: 'arm', attachment: 'body' }],
+    skins: [{ name: 'default', attachments: { body: { body: { width: 40, height: 20 } } } }],
+    animations: { wave: { bones: { arm: { rotate: [{ time: 0, value: 0 }, { time: 0.5, value: 40 }] } } } },
+  };
+  await fs.writeFile(path.join(tmp, 'bare.json'), JSON.stringify(skeleton));
+  const tools = new Map(createRenderTools(new Workspace([tmp, REPO])).map((t) => [t.name, t]));
+  const server = createServer({ name: 'test', version: '1', tools: [...tools.values()] });
+  const call = async (name, args) => (await server.handle(request(1, 'tools/call', { name, arguments: args }))).result;
+
+  const frame = await call('render_frame', { path: 'bare.json', overlays: ['bones'], background: 'transparent' });
+  assert.equal(frame.isError, false, frame.content[0].text);
+  assert.match(frame.structuredContent.note, /No images found/);
+  const png = decodePng(Buffer.from(frame.content[1].data, 'base64'));
+  assert.ok(png.data.some((v, i) => i % 4 === 3 && v > 0), 'the bones are drawn');
+  const sheet = await call('render_sheet', { path: 'bare.json', animation: 'wave', count: 3, overlays: ['bones'] });
+  assert.equal(sheet.isError, false, sheet.content[0].text);
+  assert.match(sheet.structuredContent.note, /No images found/);
+  // A project with its images says nothing.
+  const rigby = await call('render_frame', { path: path.join(REPO, RIGBY), size: 64 });
+  assert.equal(rigby.isError, false, rigby.content[0].text);
+  assert.equal(rigby.structuredContent.note, undefined);
+  await fs.rm(tmp, { recursive: true, force: true });
+});

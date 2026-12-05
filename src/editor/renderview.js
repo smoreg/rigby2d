@@ -358,7 +358,7 @@ function drawOverlays(px, doc, pose, overlays, toScreen) {
       const color = att && SHAPES[att.type];
       if (!color) continue;
       if (att.type === 'point') {
-        const m = pose.attachmentWorld ? pose.attachmentWorld(doc, i, att) : world(doc.slots[i].bone);
+        const m = pose.attachmentWorld(doc, i, att);
         const [x, y] = toScreen(m.apply([0, 0]));
         const [tx, ty] = toScreen(m.apply([12 / Math.max(1e-6, Math.hypot(m.a, m.b)), 0]));
         px.line(x - 5, y, x + 5, y, 1.5, color);
@@ -451,9 +451,9 @@ function smoothOf(doc) {
 }
 
 /**
- * One moment of `animation` (or the setup pose) as a picture. Options: `animation`, `time`
- * (seconds), `fps` (physics steps, default 30), `skin`, `size` (longest side in pixels, default
- * 640) or `scale` (pixels per world unit), `bounds` ([x0, y0, x1, y1] world units to frame),
+ * One moment of `animation` (or the setup pose) as a picture, in the skin `doc.skin` shows.
+ * Options: `animation`, `time` (seconds), `fps` (physics steps, default 30), `size` (longest side in
+ * pixels, default 640) or `scale` (pixels per world unit), `bounds` ([x0, y0, x1, y1] world units to frame),
  * `pose` (draw this posed Pose instead of playing the animation),
  * `background` ('#rrggbb' or 'transparent'), `overlays` (OVERLAYS and 'weights:<bone>').
  * Returns { width, height, rgba, frame: { x0, y1, scale }, time, legend }.
